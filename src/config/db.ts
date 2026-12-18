@@ -3,7 +3,7 @@ import { env } from "./env.js";
 
 let connectionPromise: Promise<typeof mongoose> | null = null;
 
-export function connectDB() {
+export const connectDB = () => {
   if (!connectionPromise) {
     connectionPromise = mongoose.connect(env.MONGODB_URI).catch((error) => {
       connectionPromise = null; // let the next call try again
@@ -11,4 +11,4 @@ export function connectDB() {
     });
   }
   return connectionPromise;
-}
+};

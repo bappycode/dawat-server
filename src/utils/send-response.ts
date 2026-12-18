@@ -7,9 +7,9 @@ type SendResponseOptions = {
   meta?: object;
 };
 
-export function sendResponse(
+export const sendResponse = (
   res: Response,
   { statusCode = 200, message, data, meta }: SendResponseOptions,
-) {
+) => {
   res.status(statusCode).json({ success: true, message, data, meta });
-}
+};

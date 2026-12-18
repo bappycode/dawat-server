@@ -6,20 +6,20 @@ import { AppError } from "../utils/app-error.js";
 
 type FieldError = { field: string; message: string };
 
-function sendError(res: Response, statusCode: number, message: string, errors?: FieldError[]) {
+const sendError = (res: Response, statusCode: number, message: string, errors?: FieldError[]) => {
   res.status(statusCode).json({ success: false, message, errors });
-}
+};
 
 // MongoDB reports a duplicate value on a unique field with the error code 11000
-function getDuplicateField(error: unknown) {
+const getDuplicateField = (error: unknown) => {
   if (typeof error !== "object" || error === null) return null;
   if (!("code" in error) || error.code !== 11000) return null;
 
   const keyPattern = "keyPattern" in error ? (error.keyPattern as object) : {};
   return Object.keys(keyPattern)[0] ?? "value";
-}
+};
 
-export function errorHandler(error: unknown, _req: Request, res: Response, next: NextFunction) {
+export const errorHandler = (error: unknown, _req: Request, res: Response, next: NextFunction) => {
   if (res.headersSent) return next(error);
 
   if (error instanceof AppError) {
@@ -32,6 +32,11 @@ export function errorHandler(error: unknown, _req: Request, res: Response, next:
       message: issue.message,
     }));
     return sendError(res, 400, "Validation failed", errors);
+  }
+
+  // express.json() throws this when the request body is not valid JSON
+  if (error instanceof SyntaxError && "type" in error && error.type === "entity.parse.failed") {
+    return sendError(res, 400, "Request body is not valid JSON");
   }
 
   if (error instanceof mongoose.Error.CastError) {
@@ -51,4 +56,4 @@ export function errorHandler(error: unknown, _req: Request, res: Response, next:
     message: "Something went wrong",
     stack: env.NODE_ENV === "development" ? stack : undefined,
   });
-}
+};
