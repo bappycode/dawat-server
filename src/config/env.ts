@@ -7,10 +7,10 @@ const envSchema = z.object({
   MONGODB_URI: z.string().min(1),
   CLIENT_URL: z.url(),
 
-  // Optional for now, required in Spec 01 (auth)
-  AUTH_JWKS_URL: z.url().optional(),
-  AUTH_ISSUER: z.string().optional(),
-  AUTH_AUDIENCE: z.string().optional(),
+  // Used to check login tokens made by the web app (Better Auth)
+  AUTH_JWKS_URL: z.url(), // where the web app publishes its public keys
+  AUTH_ISSUER: z.string().min(1), // who made the token (the web app address)
+  AUTH_AUDIENCE: z.string().min(1), // who the token is for (the web app address)
 });
 
 const result = envSchema.safeParse(process.env);
