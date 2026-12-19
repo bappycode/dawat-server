@@ -8,6 +8,7 @@ import { errorHandler } from "./middlewares/error-handler.js";
 import { notFound } from "./middlewares/not-found.js";
 import { categoriesRoutes } from "./modules/categories/categories.routes.js";
 import { healthRoutes } from "./modules/health/health.routes.js";
+import { managerProfilesRoutes } from "./modules/manager-profiles/manager-profiles.routes.js";
 import { packagesRoutes } from "./modules/packages/packages.routes.js";
 import { usersRoutes } from "./modules/users/users.routes.js";
 
@@ -41,6 +42,7 @@ app.use(async (_req, _res, next) => {
 app.use("/api/v1/health", healthRoutes);
 app.use("/api/v1/categories", categoriesRoutes);
 app.use("/api/v1/packages", packagesRoutes);
+app.use("/api/v1/manager-profile", managerProfilesRoutes);
 app.use("/api/v1", usersRoutes);
 
 app.use(notFound);
