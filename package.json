@@ -12,6 +12,7 @@
     "build": "tsc -p ./tsconfig.build.json",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
+    "seed:demo": "tsx --env-file=.env src/scripts/seed-demo.ts",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
