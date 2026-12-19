@@ -7,6 +7,7 @@ import { env } from "./config/env.js";
 import { errorHandler } from "./middlewares/error-handler.js";
 import { notFound } from "./middlewares/not-found.js";
 import { healthRoutes } from "./modules/health/health.routes.js";
+import { usersRoutes } from "./modules/users/users.routes.js";
 
 const app = express();
 
@@ -36,6 +37,7 @@ app.use(async (_req, _res, next) => {
 });
 
 app.use("/api/v1/health", healthRoutes);
+app.use("/api/v1", usersRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

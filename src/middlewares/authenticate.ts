@@ -51,6 +51,15 @@ const verifyToken = async (token: string) => {
   }
 };
 
+// For controllers on routes that use `authenticate`: gives back req.user.
+// It can only throw if a route forgot to add `authenticate`.
+export const getAuthUser = (req: Request) => {
+  if (!req.user) {
+    throw new AppError("Authentication required", 401);
+  }
+  return req.user;
+};
+
 export const authenticate = async (req: Request, _res: Response, next: NextFunction) => {
   const token = getToken(req);
   if (!token) {

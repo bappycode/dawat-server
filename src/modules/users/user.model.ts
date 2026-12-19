@@ -9,6 +9,7 @@ type UserFields = {
   role?: Role;
   status?: UserStatus;
   phone?: string;
+  image?: string;
 };
 
 // The users are created and owned by Better Auth (in the web app).
@@ -20,6 +21,7 @@ const userSchema = new Schema<UserFields>(
     role: String,
     status: String,
     phone: String,
+    image: String,
   },
   {
     collection: "user", // the collection Better Auth uses. Not "users"!
