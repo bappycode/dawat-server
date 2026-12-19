@@ -6,7 +6,9 @@ import { connectDB } from "./config/db.js";
 import { env } from "./config/env.js";
 import { errorHandler } from "./middlewares/error-handler.js";
 import { notFound } from "./middlewares/not-found.js";
+import { categoriesRoutes } from "./modules/categories/categories.routes.js";
 import { healthRoutes } from "./modules/health/health.routes.js";
+import { packagesRoutes } from "./modules/packages/packages.routes.js";
 import { usersRoutes } from "./modules/users/users.routes.js";
 
 const app = express();
@@ -37,6 +39,8 @@ app.use(async (_req, _res, next) => {
 });
 
 app.use("/api/v1/health", healthRoutes);
+app.use("/api/v1/categories", categoriesRoutes);
+app.use("/api/v1/packages", packagesRoutes);
 app.use("/api/v1", usersRoutes);
 
 app.use(notFound);

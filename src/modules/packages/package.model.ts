@@ -27,6 +27,8 @@ type PackageFields = {
   status: PackageStatus;
   isFeatured: boolean;
   deletedAt: Date | null; // soft delete: the document stays, so booking history stays intact
+  createdAt?: Date; // both are added by Mongoose (timestamps: true)
+  updatedAt?: Date;
 };
 
 const wholeNumber = {
@@ -64,6 +66,15 @@ const packageSchema = new Schema<PackageFields>(
   },
   { timestamps: true, versionKey: false },
 );
+
+// "business" is not stored on the package. It is looked up from the manager's profile
+// when we ask for it with .populate("business").
+packageSchema.virtual("business", {
+  ref: "ManagerProfile",
+  localField: "manager",
+  foreignField: "user",
+  justOne: true,
+});
 
 packageSchema.index({ status: 1, category: 1, pricePerPerson: 1 }); // the public list and its filters
 packageSchema.index({ manager: 1, deletedAt: 1 }); // a manager's own packages
