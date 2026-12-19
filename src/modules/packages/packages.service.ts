@@ -2,6 +2,7 @@ import type { QueryFilter, SortOrder, Types } from "mongoose";
 import { Category } from "../categories/category.model.js";
 import { AppError } from "../../utils/app-error.js";
 import { escapeRegex } from "../../utils/escape-regex.js";
+import { isObjectId } from "../../utils/object-id.js";
 import { ManagerProfile } from "../manager-profiles/manager-profile.model.js";
 import type { ListPackagesQuery } from "./packages.validation.js";
 import { publicPackageFilter } from "./package-visibility.js";
@@ -63,14 +64,11 @@ export const listPackages = async (query: ListPackagesQuery) => {
   };
 };
 
-// A real id is exactly 24 hex characters. (Mongoose's own isValid also accepts any 12-character text.)
-const idPattern = /^[0-9a-f]{24}$/i;
-
 // One package with everything the details page needs.
 // A made-up id, an unpublished, hidden or deleted package and a package in an inactive category
 // all give the SAME 404, so nobody can find out which hidden packages exist.
 export const getPackageDetails = async (id: string) => {
-  if (!idPattern.test(id)) {
+  if (!isObjectId(id)) {
     throw new AppError("Package not found", 404);
   }
 

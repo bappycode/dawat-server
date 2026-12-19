@@ -30,3 +30,17 @@ export const listPackagesQuerySchema = z
   });
 
 export type ListPackagesQuery = z.infer<typeof listPackagesQuerySchema>;
+
+// What GET /packages/manage/list accepts: ?status=published&q=biryani&page=2
+export const listMyPackagesQuerySchema = z.object({
+  status: z
+    .enum(["all", "published", "unpublished", "hidden_by_admin"], {
+      error: "status must be all, published, unpublished or hidden_by_admin",
+    })
+    .default("all"),
+  q: z.string().trim().max(100, "Search text must be 100 characters or less").optional(),
+  page: optionalWholeNumber("page", 1).transform((page) => page ?? 1),
+  limit: optionalWholeNumber("limit", 1, 50).transform((limit) => limit ?? 10),
+});
+
+export type ListMyPackagesQuery = z.infer<typeof listMyPackagesQuerySchema>;

@@ -1,9 +1,6 @@
 import { z } from "zod";
+import { emptyToUndefined } from "../../utils/empty-to-undefined.js";
 import { imageUrlSchema } from "../../utils/image-url.js";
-
-// The form sends "" for a box the manager left empty. We treat that as "not given" (undefined),
-// so the service can clear the saved value.
-const emptyToUndefined = (value: unknown) => (typeof value === "string" && value.trim() === "" ? undefined : value);
 
 // What PATCH /manager-profile accepts. It is the whole form, every time.
 // Anything else in the body (for example "user") is dropped by zod, never saved.

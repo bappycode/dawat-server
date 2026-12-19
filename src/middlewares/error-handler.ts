@@ -2,9 +2,7 @@ import type { NextFunction, Request, Response } from "express";
 import mongoose from "mongoose";
 import { ZodError } from "zod";
 import { env } from "../config/env.js";
-import { AppError } from "../utils/app-error.js";
-
-type FieldError = { field: string; message: string };
+import { AppError, type FieldError } from "../utils/app-error.js";
 
 const sendError = (res: Response, statusCode: number, message: string, errors?: FieldError[]) => {
   res.status(statusCode).json({ success: false, message, errors });
@@ -23,7 +21,7 @@ export const errorHandler = (error: unknown, _req: Request, res: Response, next:
   if (res.headersSent) return next(error);
 
   if (error instanceof AppError) {
-    return sendError(res, error.statusCode, error.message);
+    return sendError(res, error.statusCode, error.message, error.errors);
   }
 
   if (error instanceof ZodError) {
