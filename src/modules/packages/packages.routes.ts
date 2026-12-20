@@ -15,6 +15,8 @@ import {
   createPackageBodySchema,
   updatePackageBodySchema,
 } from "./manager-packages.validation.js";
+import { getPackageReviews } from "../reviews/reviews.controller.js";
+import { listReviewsQuerySchema } from "../reviews/reviews.validation.js";
 import { getPackage, getPackages } from "./packages.controller.js";
 import { listMyPackagesQuerySchema, listPackagesQuerySchema } from "./packages.validation.js";
 
@@ -31,6 +33,7 @@ packagesRoutes.get("/manage/list", managerOnly, validate("query", listMyPackages
 packagesRoutes.get("/manage/:id", managerOnly, getMyPackageById);
 
 packagesRoutes.get("/:id", getPackage);
+packagesRoutes.get("/:id/reviews", validate("query", listReviewsQuerySchema), getPackageReviews);
 
 // Managers create and edit their own packages
 packagesRoutes.post("/", managerOnly, validate("body", createPackageBodySchema), postPackage);

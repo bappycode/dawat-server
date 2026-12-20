@@ -1,5 +1,6 @@
 import type { Types } from "mongoose";
 import { ManagerProfile } from "../manager-profiles/manager-profile.model.js";
+import { Review } from "../reviews/review.model.js";
 import { User } from "../users/user.model.js";
 import type { BookingFields } from "./booking.model.js";
 
@@ -89,6 +90,11 @@ export const presentBookings = async (records: BookingRecord[], viewer: Viewer) 
 };
 
 export const presentBooking = async (record: BookingRecord, viewer: Viewer) => {
-  const people = await loadPeople([record], viewer);
-  return toDetails(record, viewer, people);
+  const [people, review] = await Promise.all([
+    loadPeople([record], viewer),
+    Review.findOne({ booking: record._id }).select("rating comment createdAt").lean(),
+  ]);
+
+  // review is null until the customer writes one
+  return { ...toDetails(record, viewer, people), review: review && { rating: review.rating, comment: review.comment, createdAt: review.createdAt } };
 };

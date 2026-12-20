@@ -13,6 +13,7 @@ import { managerProfilesRoutes } from "./modules/manager-profiles/manager-profil
 import { packagesRoutes } from "./modules/packages/packages.routes.js";
 import { paymentsRoutes } from "./modules/payments/payments.routes.js";
 import { postWebhook } from "./modules/payments/webhook.controller.js";
+import { reviewsRoutes } from "./modules/reviews/reviews.routes.js";
 import { usersRoutes } from "./modules/users/users.routes.js";
 
 const app = express();
@@ -49,6 +50,7 @@ app.use("/api/v1/categories", categoriesRoutes);
 app.use("/api/v1/packages", packagesRoutes);
 app.use("/api/v1/bookings", bookingsRoutes);
 app.use("/api/v1/payments", paymentsRoutes);
+app.use("/api/v1/reviews", reviewsRoutes);
 app.use("/api/v1/manager-profile", managerProfilesRoutes);
 app.use("/api/v1", usersRoutes);
 
