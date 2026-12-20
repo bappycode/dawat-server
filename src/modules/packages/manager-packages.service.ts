@@ -1,5 +1,6 @@
 import { type QueryFilter, Types } from "mongoose";
 import { Category } from "../categories/category.model.js";
+import { activeBookingStatuses, Booking } from "../bookings/booking.model.js";
 import { ManagerProfile } from "../manager-profiles/manager-profile.model.js";
 import { AppError } from "../../utils/app-error.js";
 import { escapeRegex } from "../../utils/escape-regex.js";
@@ -229,12 +230,27 @@ export const changeMyPackageStatus = async (managerId: string, id: string, statu
 
 // Soft delete: the package stays in the database (so booking history stays intact) but nobody sees it.
 // The filter has deletedAt: null, so deleting the same package twice is a 404 the second time.
+// A package with bookings that are still open cannot be deleted (409). Unpublishing it is still allowed.
 export const deleteMyPackage = async (managerId: string, id: string) => {
   if (!isObjectId(id)) {
     throw new AppError("Package not found", 404);
   }
 
-  const result = await Package.updateOne({ _id: id, ...ownPackages(managerId) }, { $set: { deletedAt: new Date() } });
+  // Check ownership first, so someone else's package is a 404 and never reveals its bookings
+  const owned = await Package.exists({ _id: id, ...ownPackages(managerId) });
+  if (!owned) {
+    throw new AppError("Package not found", 404);
+  }
+
+  const activeBookings = await Booking.countDocuments({ package: id, status: { $in: activeBookingStatuses } });
+  if (activeBookings > 0) {
+    throw new AppError(
+      `This package has ${activeBookings} active ${activeBookings === 1 ? "booking" : "bookings"}. Finish or reject them first, or unpublish the package instead.`,
+      409,
+    );
+  }
+
+  const result =await Package.updateOne({ _id: id, ...ownPackages(managerId) }, { $set: { deletedAt: new Date() } });
 
   if (result.matchedCount === 0) {
     throw new AppError("Package not found", 404);

@@ -11,7 +11,9 @@ export const bookingStatuses = [
   "rejected",
   "cancelled",
 ] as const;
-export const paymentStatuses = ["unpaid", "pending", "paid", "failed", "refunded"] as const;
+// A booking in one of these statuses still needs the caterer's work, so its package cannot be deleted
+export const activeBookingStatuses = ["pending", "confirmed", "preparation", "in_progress"] as const;
+export const paymentStatuses =["unpaid", "pending", "paid", "failed", "refunded"] as const;
 
 export type EventType = (typeof eventTypes)[number];
 export type BookingStatus = (typeof bookingStatuses)[number];
