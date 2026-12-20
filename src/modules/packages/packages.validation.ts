@@ -1,15 +1,5 @@
 import { z } from "zod";
-
-// A whole number from the URL (it arrives as text). An empty value counts as "not given".
-const optionalWholeNumber = (label: string, min: number, max?: number) => {
-  const number = z.coerce
-    .number({ error: `${label} must be a number` })
-    .int(`${label} must be a whole number`)
-    .min(min, `${label} must be ${min} or more`);
-  const limited = max === undefined ? number : number.max(max, `${label} must be ${max} or less`);
-
-  return z.preprocess((value) => (value === "" ? undefined : value), limited.optional());
-};
+import { optionalWholeNumber } from "../../utils/optional-whole-number.js";
 
 // What GET /packages accepts: /packages?q=biryani&category=wedding&minPrice=500&sort=price_asc&page=2
 export const listPackagesQuerySchema = z

@@ -6,6 +6,7 @@ import { connectDB } from "./config/db.js";
 import { env } from "./config/env.js";
 import { errorHandler } from "./middlewares/error-handler.js";
 import { notFound } from "./middlewares/not-found.js";
+import { bookingsRoutes } from "./modules/bookings/bookings.routes.js";
 import { categoriesRoutes } from "./modules/categories/categories.routes.js";
 import { healthRoutes } from "./modules/health/health.routes.js";
 import { managerProfilesRoutes } from "./modules/manager-profiles/manager-profiles.routes.js";
@@ -42,6 +43,7 @@ app.use(async (_req, _res, next) => {
 app.use("/api/v1/health", healthRoutes);
 app.use("/api/v1/categories", categoriesRoutes);
 app.use("/api/v1/packages", packagesRoutes);
+app.use("/api/v1/bookings", bookingsRoutes);
 app.use("/api/v1/manager-profile", managerProfilesRoutes);
 app.use("/api/v1", usersRoutes);
 
