@@ -12,9 +12,9 @@ export type Viewer = { id: string; role: "customer" | "manager" };
 type Business = { name: string; phone?: string; address?: string };
 
 // The names that are not stored on the booking. A customer needs the business, a manager needs the customer.
-type People = { customerNames: Map<string, string>; businesses: Map<string, Business> };
+export type People = { customerNames: Map<string, string>; businesses: Map<string, Business> };
 
-const loadPeople = async (records: BookingRecord[], viewer: Viewer): Promise<People> => {
+export const loadPeople = async (records: BookingRecord[], viewer: Viewer): Promise<People> => {
   const people: People = { customerNames: new Map(), businesses: new Map() };
 
   if (viewer.role === "manager") {
