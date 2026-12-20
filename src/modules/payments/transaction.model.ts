@@ -9,10 +9,7 @@ export type TransactionFields = {
   manager: Types.ObjectId;
   amount: number; // the booking total in whole BDT, copied from the booking by the server
   currency: "BDT";
-  chargedCurrency: "bdt" | "usd"; // what Stripe was actually asked to charge
-  chargedAmount: number; // in Stripe's smallest unit; a payment is accepted only if Stripe confirms exactly this
   transactionId: string; // our readable id, like TXN-20261220-7H3KQ9ZD
-  gateway: "stripe";
   gatewayRef?: string; // the Stripe Checkout Session id (filled right after the session is created)
   paymentIntent?: string; // Stripe's payment id, filled when paid
   method?: string; // for example "card", filled when paid
@@ -29,10 +26,7 @@ const transactionSchema = new Schema<TransactionFields>(
     manager: { type: Schema.Types.ObjectId, ref: "User", required: true },
     amount: { type: Number, required: true, min: 1, validate: { validator: Number.isInteger, message: "{PATH} must be a whole number" } },
     currency: { type: String, enum: ["BDT"], default: "BDT" },
-    chargedCurrency: { type: String, enum: ["bdt", "usd"], required: true },
-    chargedAmount: { type: Number, required: true, min: 1 },
     transactionId: { type: String, required: true },
-    gateway: { type: String, enum: ["stripe"], default: "stripe" },
     gatewayRef: String,
     paymentIntent: String,
     method: String,
