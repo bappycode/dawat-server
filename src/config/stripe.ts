@@ -12,3 +12,15 @@ export const getStripe = () => {
   }
   return client;
 };
+
+// Turns anything Stripe throws into an error the customer can understand
+export const toPaymentError = (error: unknown) => {
+  if (error instanceof AppError) {
+    return error;
+  }
+  if (error instanceof Stripe.errors.StripeError && error.code === "amount_too_small") {
+    return new AppError("This total is too small to pay online. Stripe needs at least about ৳60.", 400);
+  }
+  console.error("Stripe error:", error);
+  return new AppError("The payment service did not answer. Please try again.", 502);
+};
