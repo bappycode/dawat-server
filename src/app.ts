@@ -11,6 +11,8 @@ import { categoriesRoutes } from "./modules/categories/categories.routes.js";
 import { healthRoutes } from "./modules/health/health.routes.js";
 import { managerProfilesRoutes } from "./modules/manager-profiles/manager-profiles.routes.js";
 import { packagesRoutes } from "./modules/packages/packages.routes.js";
+import { paymentsRoutes } from "./modules/payments/payments.routes.js";
+import { postWebhook } from "./modules/payments/webhook.controller.js";
 import { usersRoutes } from "./modules/users/users.routes.js";
 
 const app = express();
@@ -23,6 +25,8 @@ app.use(
     allowedHeaders: ["Content-Type", "Authorization"],
   }),
 );
+// Stripe's webhook needs the raw body to check its signature, so it must come BEFORE express.json()
+app.post("/api/v1/payments/webhook", express.raw({ type: "application/json" }), postWebhook);
 app.use(express.json());
 if (env.NODE_ENV === "development") {
   app.use(morgan("dev"));
@@ -44,6 +48,7 @@ app.use("/api/v1/health", healthRoutes);
 app.use("/api/v1/categories", categoriesRoutes);
 app.use("/api/v1/packages", packagesRoutes);
 app.use("/api/v1/bookings", bookingsRoutes);
+app.use("/api/v1/payments", paymentsRoutes);
 app.use("/api/v1/manager-profile", managerProfilesRoutes);
 app.use("/api/v1", usersRoutes);
 
