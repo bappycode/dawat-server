@@ -79,3 +79,33 @@ export const listBookingsQuerySchema = z.object({
 
 export type CreateBookingBody = z.infer<typeof createBookingBodySchema>;
 export type ListBookingsQuery = z.infer<typeof listBookingsQuerySchema>;
+
+// PATCH /bookings/:id/decision. Rejecting needs a reason, which the customer will read.
+export const decisionBodySchema = z
+  .object({
+    action: z.enum(["accept", "reject"], { error: "action must be accept or reject" }),
+    reason: z.preprocess(
+      emptyToUndefined,
+      z
+        .string()
+        .trim()
+        .min(3, "Reason must be at least 3 characters")
+        .max(500, "Reason must be 500 characters or less")
+        .optional(),
+    ),
+  })
+  .superRefine((body, context) => {
+    if (body.action === "reject" && !body.reason) {
+      context.addIssue({ code: "custom", path: ["reason"], message: "Give a reason for rejecting" });
+    }
+  });
+
+// PATCH /bookings/:id/progress. Only the three steps after "confirmed". The order is checked in the service.
+export const progressBodySchema = z.object({
+  status: z.enum(["preparation", "in_progress", "completed"], {
+    error: "status must be preparation, in_progress or completed",
+  }),
+});
+
+export type DecisionBody = z.infer<typeof decisionBodySchema>;
+export type ProgressBody = z.infer<typeof progressBodySchema>;

@@ -2,8 +2,20 @@ import { Router } from "express";
 import { authenticate } from "../../middlewares/authenticate.js";
 import { authorize } from "../../middlewares/authorize.js";
 import { validate } from "../../middlewares/validate.js";
-import { createBookingBodySchema, listBookingsQuerySchema } from "./booking.validation.js";
-import { getBookingById, getBookings, postBooking } from "./bookings.controller.js";
+import {
+  createBookingBodySchema,
+  decisionBodySchema,
+  listBookingsQuerySchema,
+  progressBodySchema,
+} from "./booking.validation.js";
+import {
+  getBookingById,
+  getBookings,
+  patchCancel,
+  patchDecision,
+  patchProgress,
+  postBooking,
+} from "./bookings.controller.js";
 
 export const bookingsRoutes = Router();
 
@@ -14,3 +26,8 @@ bookingsRoutes.use(authenticate);
 bookingsRoutes.post("/", authorize("customer"), validate("body", createBookingBodySchema), postBooking);
 bookingsRoutes.get("/", authorize("customer", "manager"), validate("query", listBookingsQuerySchema), getBookings);
 bookingsRoutes.get("/:id", authorize("customer", "manager"), getBookingById);
+
+// The customer can cancel while the booking is pending. The manager answers it and then moves it forward.
+bookingsRoutes.patch("/:id/cancel", authorize("customer"), patchCancel);
+bookingsRoutes.patch("/:id/decision", authorize("manager"), validate("body", decisionBodySchema), patchDecision);
+bookingsRoutes.patch("/:id/progress", authorize("manager"), validate("body", progressBodySchema), patchProgress);

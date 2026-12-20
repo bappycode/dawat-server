@@ -4,9 +4,9 @@ import { isObjectId } from "../../utils/object-id.js";
 import { publicPackageFilter } from "../packages/package-visibility.js";
 import { Package } from "../packages/package.model.js";
 import { User } from "../users/user.model.js";
-import { Booking, type BookingFields } from "./booking.model.js";
+import { Booking, type BookingFields, type BookingStatus } from "./booking.model.js";
 import { type BookingRecord, presentBooking, presentBookings, type Viewer } from "./booking.presenter.js";
-import type { CreateBookingBody, ListBookingsQuery } from "./booking.validation.js";
+import type { CreateBookingBody, DecisionBody, ListBookingsQuery, ProgressBody } from "./booking.validation.js";
 
 // Every read starts from this filter. It is what makes a booking "mine":
 // a customer owns the bookings they made, a manager owns the bookings of their packages.
@@ -101,3 +101,63 @@ export const getBooking = async (viewer: Viewer, id: string) => {
 
   return presentBooking(record, viewer);
 };
+
+// ---------------------------------------------------------------------------
+// Status changes. Every one goes through moveBooking, so the rules live in one place.
+// ---------------------------------------------------------------------------
+
+type Move = {
+  viewer: Viewer;
+  id: string;
+  from: BookingStatus; // the only status it may move FROM
+  to: BookingStatus;
+  note?: string;
+  extra?: Partial<Pick<BookingFields, "rejectionReason">>; // other fields to set in the same update
+};
+
+// Changes the status in ONE database update. The filter says "this booking, mine, and still in the
+// status we expect", so if two requests arrive together, only the first finds it in that status:
+// the second finds nothing to change and gets a 409. No "read, check, save" gap for them to slip through.
+const moveBooking = async ({ viewer, id, from, to, note, extra }: Move) => {
+  if (!isObjectId(id)) {
+    throw new AppError("Booking not found", 404);
+  }
+
+  const record = await Booking.findOneAndUpdate(
+    { _id: id, ...myBookings(viewer), status: from },
+    {
+      $set: { status: to, ...extra },
+      $push: { statusHistory: { status: to, at: new Date(), by: new Types.ObjectId(viewer.id), note } },
+    },
+    { new: true },
+  ).lean<BookingRecord>();
+
+  if (record) {
+    return presentBooking(record, viewer);
+  }
+
+  // Nothing changed. Either the booking is not theirs (or does not exist), or it is in the wrong status.
+  if (!(await Booking.exists({ _id: id, ...myBookings(viewer) }))) {
+    throw new AppError("Booking not found", 404);
+  }
+  throw new AppError(`This booking cannot be moved to "${to}" from its current status`, 409);
+};
+
+// The customer withdraws a request that nobody has answered yet
+export const cancelBooking = (customerId: string, id: string) =>
+  moveBooking({ viewer: { id: customerId, role: "customer" }, id, from: "pending", to: "cancelled" });
+
+// The manager accepts (-> confirmed) or rejects (-> rejected, with the reason)
+export const decideBooking = (managerId: string, id: string, body: DecisionBody) => {
+  const viewer: Viewer = { id: managerId, role: "manager" };
+
+  return body.action === "accept"
+    ? moveBooking({ viewer, id, from: "pending", to: "confirmed" })
+    : moveBooking({ viewer, id, from: "pending", to: "rejected", note: body.reason, extra: { rejectionReason: body.reason } });
+};
+
+// Each progress step may only follow the one before it
+const stepBefore = { preparation: "confirmed", in_progress: "preparation", completed: "in_progress" } as const;
+
+export const progressBooking = (managerId: string, id: string, body: ProgressBody) =>
+  moveBooking({ viewer: { id: managerId, role: "manager" }, id, from: stepBefore[body.status], to: body.status });
