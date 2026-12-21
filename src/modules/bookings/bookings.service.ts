@@ -7,6 +7,7 @@ import { User } from "../users/user.model.js";
 import { Booking, type BookingFields, type BookingStatus } from "./booking.model.js";
 import { type BookingRecord, presentBooking, presentBookings, type Viewer } from "./booking.presenter.js";
 import type { CreateBookingBody, DecisionBody, ListBookingsQuery, ProgressBody } from "./booking.validation.js";
+import { notifyNewBooking, notifyStatusChange } from "../notifications/notify.js";
 
 // Every read starts from this filter. It is what makes a booking "mine":
 // a customer owns the bookings they made, a manager owns the bookings of their packages.
@@ -64,20 +65,26 @@ export const createBooking = async (customerId: string, input: CreateBookingBody
     statusHistory: [{ status: "pending", at: new Date(), by: new Types.ObjectId(customerId) }],
   });
 
+  await notifyNewBooking(created.toObject());
+
   return presentBooking(created.toObject(), { id: customerId, role: "customer" });
 };
+
+const upcomingStatuses: BookingStatus[] = ["confirmed", "preparation", "in_progress"];
 
 // The viewer's bookings, newest first, one page at a time
 export const listBookings = async (viewer: Viewer, query: ListBookingsQuery) => {
   const filter = myBookings(viewer);
 
-  if (query.status !== "all") {
+  if (query.status === "upcoming") {
+    filter.status = { $in: upcomingStatuses }; // accepted and not yet completed: the events page
+  } else if (query.status !== "all") {
     filter.status = query.status;
   }
 
   const [records, total] = await Promise.all([
     Booking.find(filter)
-      .sort({ createdAt: -1, _id: -1 }) // _id last, so pages never repeat or skip a booking
+      .sort(query.status === "upcoming" ? { eventDate: 1, _id: 1 } : { createdAt: -1, _id: -1 }) // soonest event, else newest
       .skip((query.page - 1) * query.limit)
       .limit(query.limit)
       .lean<BookingRecord[]>(),
@@ -136,6 +143,7 @@ const moveBooking = async ({ viewer, id, from, to, note, extra }: Move) => {
   ).lean<BookingRecord>();
 
   if (record) {
+    await notifyStatusChange(record, to);
     return presentBooking(record, viewer);
   }
 

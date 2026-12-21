@@ -71,7 +71,7 @@ export const createBookingBodySchema = z.object({
 // GET /bookings?status=pending&page=2
 export const listBookingsQuerySchema = z.object({
   status: z
-    .enum(["all", ...bookingStatuses], { error: `status must be all or one of: ${bookingStatuses.join(", ")}` })
+    .enum(["all", "upcoming", ...bookingStatuses], { error: `status must be all, upcoming or one of: ${bookingStatuses.join(", ")}` })
     .default("all"),
   page: optionalWholeNumber("page", 1).transform((page) => page ?? 1),
   limit: optionalWholeNumber("limit", 1, 50).transform((limit) => limit ?? 10),
