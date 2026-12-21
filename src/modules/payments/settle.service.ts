@@ -2,6 +2,7 @@ import type Stripe from "stripe";
 import { getStripe, toPaymentError } from "../../config/stripe.js";
 import { AppError } from "../../utils/app-error.js";
 import { Booking } from "../bookings/booking.model.js";
+import { notifyPayment } from "../notifications/notify.js";
 import { toPaisa } from "./payment-amount.js";
 import { Transaction } from "./transaction.model.js";
 
@@ -27,8 +28,9 @@ export const settleSession = async (session: Stripe.Checkout.Session) => {
   }
 
   // Only a pending transaction can become paid. The partial unique index on booking refuses a second paid one.
+  let justPaid = false; // true only for the ONE call that made it paid, so people are told once
   try {
-    await Transaction.updateOne(
+    const update = await Transaction.updateOne(
       { _id: transaction._id, status: "pending" },
       {
         $set: {
@@ -39,6 +41,7 @@ export const settleSession = async (session: Stripe.Checkout.Session) => {
         },
       },
     );
+    justPaid = update.modifiedCount === 1;
   } catch (error) {
     if (isDuplicateKey(error)) {
       console.error(`Payment ${transaction.transactionId}: the booking was already paid by another payment. It needs a refund.`);
@@ -50,6 +53,13 @@ export const settleSession = async (session: Stripe.Checkout.Session) => {
   // Runs even when the transaction was already paid, so a crash between the two updates repairs itself
   if (await Transaction.exists({ _id: transaction._id, status: "paid" })) {
     await Booking.updateOne({ _id: transaction.booking, paymentStatus: { $ne: "paid" } }, { $set: { paymentStatus: "paid" } });
+  }
+
+  if (justPaid) {
+    const booking = await Booking.findById(transaction.booking).select("customer manager packageSnapshot.name").lean();
+    if (booking) {
+      await notifyPayment(booking, transaction.amount);
+    }
   }
 };
 
