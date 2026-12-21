@@ -19,6 +19,9 @@ import { usersRoutes } from "./modules/users/users.routes.js";
 
 const app = express();
 
+// Vercel sits in front of the app and passes on the visitor's address. This makes req.ip that address.
+app.set("trust proxy", 1);
+
 app.use(helmet());
 app.use(
   cors({
