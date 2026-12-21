@@ -9,6 +9,7 @@ import { notFound } from "./middlewares/not-found.js";
 import { aiRoutes } from "./modules/ai/ai.routes.js";
 import { bookingsRoutes } from "./modules/bookings/bookings.routes.js";
 import { categoriesRoutes } from "./modules/categories/categories.routes.js";
+import { contactRoutes } from "./modules/contact/contact.routes.js";
 import { healthRoutes } from "./modules/health/health.routes.js";
 import { managerProfilesRoutes } from "./modules/manager-profiles/manager-profiles.routes.js";
 import { packagesRoutes } from "./modules/packages/packages.routes.js";
@@ -51,6 +52,7 @@ app.use(async (_req, _res, next) => {
 
 app.use("/api/v1/health", healthRoutes);
 app.use("/api/v1/ai", aiRoutes);
+app.use("/api/v1/contact", contactRoutes);
 app.use("/api/v1/categories", categoriesRoutes);
 app.use("/api/v1/packages", packagesRoutes);
 app.use("/api/v1/bookings", bookingsRoutes);
