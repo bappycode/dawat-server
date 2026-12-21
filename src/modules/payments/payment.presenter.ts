@@ -6,7 +6,7 @@ import type { TransactionFields } from "./transaction.model.js";
 // A transaction as read from the database (.lean())
 export type TransactionRecord = TransactionFields & { _id: Types.ObjectId };
 
-// One row of the payments history. A customer also sees the business, a manager also sees the customer.
+// One row of the payments history. A customer also sees the business, a manager the customer, an admin both.
 export const presentPayments = async (records: TransactionRecord[], viewer: Viewer) => {
   // The package name and event details live on the booking, so we read the bookings of this page in one go
   const bookings = await Booking.find({ _id: { $in: records.map((record) => record.booking) } })
@@ -31,9 +31,8 @@ export const presentPayments = async (records: TransactionRecord[], viewer: View
       status: record.status,
       paidAt: record.paidAt ?? null,
       createdAt: record.createdAt,
-      ...(viewer.role === "manager"
-        ? { customerName: people.customerNames.get(String(record.customer)) ?? "Customer" }
-        : { businessName: people.businesses.get(String(record.manager))?.name ?? "Caterer" }),
+      ...(viewer.role !== "customer" && { customerName: people.customerNames.get(String(record.customer)) ?? "Customer" }),
+      ...(viewer.role !== "manager" && { businessName: people.businesses.get(String(record.manager))?.name ?? "Caterer" }),
     };
   });
 };

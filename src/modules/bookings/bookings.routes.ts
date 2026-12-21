@@ -22,9 +22,9 @@ export const bookingsRoutes = Router();
 // Every booking route needs a signed-in user
 bookingsRoutes.use(authenticate);
 
-// Only customers book. Customers and managers read their own bookings (admins come in a later spec).
+// Only customers book. Customers and managers read their own bookings, the admin reads the whole list.
 bookingsRoutes.post("/", authorize("customer"), validate("body", createBookingBodySchema), postBooking);
-bookingsRoutes.get("/", authorize("customer", "manager"), validate("query", listBookingsQuerySchema), getBookings);
+bookingsRoutes.get("/", authorize("customer", "manager", "admin"), validate("query", listBookingsQuerySchema), getBookings);
 bookingsRoutes.get("/:id", authorize("customer", "manager"), getBookingById);
 
 // The customer can cancel while the booking is pending. The manager answers it and then moves it forward.

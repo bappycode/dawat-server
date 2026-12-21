@@ -7,9 +7,10 @@ import { checkoutBodySchema, confirmBodySchema, listPaymentsQuerySchema } from "
 
 export const paymentsRoutes = Router();
 
-// Every payment route needs a signed-in user. Only customers pay; customers and managers read their own history.
+// Every payment route needs a signed-in user. Only customers pay; customers and managers read their own history,
+// the admin reads all of it.
 paymentsRoutes.use(authenticate);
 
 paymentsRoutes.post("/checkout", authorize("customer"), validate("body", checkoutBodySchema), postCheckout);
 paymentsRoutes.post("/confirm", authorize("customer"), validate("body", confirmBodySchema), postConfirm);
-paymentsRoutes.get("/", authorize("customer", "manager"), validate("query", listPaymentsQuerySchema), getPayments);
+paymentsRoutes.get("/", authorize("customer", "manager", "admin"), validate("query", listPaymentsQuerySchema), getPayments);

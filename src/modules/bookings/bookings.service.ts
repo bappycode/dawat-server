@@ -11,8 +11,11 @@ import type { CreateBookingBody, DecisionBody, ListBookingsQuery, ProgressBody }
 // Every read starts from this filter. It is what makes a booking "mine":
 // a customer owns the bookings they made, a manager owns the bookings of their packages.
 // Someone else's booking, a made-up id and a missing id all look the same: not found.
-const myBookings = (viewer: Viewer): QueryFilter<BookingFields> =>
-  viewer.role === "customer" ? { customer: new Types.ObjectId(viewer.id) } : { manager: new Types.ObjectId(viewer.id) };
+const myBookings = (viewer: Viewer): QueryFilter<BookingFields> => {
+  if (viewer.role === "admin") return {}; // the admin reads every booking
+
+  return viewer.role === "customer" ? { customer: new Types.ObjectId(viewer.id) } : { manager: new Types.ObjectId(viewer.id) };
+};
 
 type CategoryRef = { name: string; isActive: boolean } | null;
 

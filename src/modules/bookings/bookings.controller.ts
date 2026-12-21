@@ -1,20 +1,9 @@
 import type { Request, Response } from "express";
 import { getAuthUser } from "../../middlewares/authenticate.js";
-import { AppError } from "../../utils/app-error.js";
 import { sendResponse } from "../../utils/send-response.js";
-import type { Viewer } from "./booking.presenter.js";
 import type { CreateBookingBody, DecisionBody, ListBookingsQuery, ProgressBody } from "./booking.validation.js";
 import { cancelBooking, createBooking, decideBooking, getBooking, listBookings, progressBooking } from "./bookings.service.js";
-
-// Who is asking. The routes only let customers and managers in, so any other role is a mistake.
-const getViewer = (req: Request): Viewer => {
-  const { id, role } = getAuthUser(req);
-
-  if (role !== "customer" && role !== "manager") {
-    throw new AppError("You do not have permission to do this", 403);
-  }
-  return { id, role };
-};
+import { getViewer } from "./get-viewer.js";
 
 export const postBooking = async (req: Request, res: Response) => {
   const { id } = getAuthUser(req);

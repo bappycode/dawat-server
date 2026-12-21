@@ -4,9 +4,12 @@ import { presentPayments, type TransactionRecord } from "./payment.presenter.js"
 import type { ListPaymentsQuery } from "./payments.validation.js";
 import { Transaction, type TransactionFields } from "./transaction.model.js";
 
-// A customer sees the payments they made, a manager sees the payments for their own bookings
-const myPayments = (viewer: Viewer): QueryFilter<TransactionFields> =>
-  viewer.role === "customer" ? { customer: new Types.ObjectId(viewer.id) } : { manager: new Types.ObjectId(viewer.id) };
+// A customer sees the payments they made, a manager the payments for their own bookings, an admin all of them
+const myPayments = (viewer: Viewer): QueryFilter<TransactionFields> => {
+  if (viewer.role === "admin") return {};
+
+  return viewer.role === "customer" ? { customer: new Types.ObjectId(viewer.id) } : { manager: new Types.ObjectId(viewer.id) };
+};
 
 // The viewer's payments, newest first, one page at a time
 export const listPayments = async (viewer: Viewer, query: ListPaymentsQuery) => {
