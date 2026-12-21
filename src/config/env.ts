@@ -19,6 +19,9 @@ const envSchema = z.object({
   // the payment routes answer 503 until they are set.
   STRIPE_SECRET_KEY: optional(z.string().startsWith("sk_test_", "Use a Stripe TEST key (it starts with sk_test_)")),
   STRIPE_WEBHOOK_SECRET: optional(z.string().startsWith("whsec_", "The webhook signing secret starts with whsec_")),
+
+  // The assistant (Google Gemini). Optional: without it, the chat answers 503.
+  GEMINI_API_KEY: optional(z.string()),
 });
 
 const result = envSchema.safeParse(process.env);
