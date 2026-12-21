@@ -39,6 +39,29 @@ export const createReview = async (customerId: string, body: CreateReviewBody) =
 // "Rahim Uddin" becomes "Rahim": reviews are public, so only the first name is shown
 const firstName = (name: string) => name.split(" ")[0];
 
+// The newest written reviews of public packages, for the home page
+export const listLatestReviews = async () => {
+  const packages = await Package.find(publicPackageFilter).select("name").lean();
+  const packageNames = new Map(packages.map((item) => [String(item._id), item.name]));
+
+  const reviews = await Review.find({ package: { $in: packages.map((item) => item._id) }, comment: { $gt: "" } })
+    .sort({ createdAt: -1, _id: -1 })
+    .limit(3)
+    .select("package customer rating comment createdAt")
+    .lean();
+  const people = await User.find({ _id: { $in: reviews.map((review) => review.customer) } }).select("name").lean();
+  const names = new Map(people.map((person) => [String(person._id), person.name]));
+
+  return reviews.map((review) => ({
+    id: String(review._id),
+    reviewer: firstName(names.get(String(review.customer)) ?? "Customer"),
+    rating: review.rating,
+    comment: review.comment,
+    createdAt: review.createdAt,
+    packageName: packageNames.get(String(review.package)),
+  }));
+};
+
 // A public package's reviews, newest first, with the average rating of all of them
 export const listPackageReviews = async (packageId: string, query: ListReviewsQuery) => {
   // A hidden, deleted or made-up package gives the same 404 as the package page

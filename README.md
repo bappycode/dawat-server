@@ -52,6 +52,7 @@ All paths start with `/api/v1`. "Public" needs no login; the others need `Author
 | `GET /packages/:id`, `GET /packages/:id/reviews` | Public | Package details and reviews |
 | `POST /ai/chat` | Public (rate limited) | Ask the assistant |
 | `POST /contact` | Public (rate limited) | Send a message to the team |
+| `GET /reviews/latest` | Public | Newest reviews for the home page |
 | `GET /me` | Signed in | Your own account |
 | `POST /bookings` | Customer | Book a package |
 | `GET /bookings` | Customer, manager, admin | Your bookings (the admin sees all) |
