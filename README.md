@@ -54,6 +54,7 @@ All paths start with `/api/v1`. "Public" needs no login; the others need `Author
 | `POST /contact` | Public (rate limited) | Send a message to the team |
 | `GET /reviews/latest` | Public | Newest reviews for the home page |
 | `GET /me` | Signed in | Your own account |
+| `GET /analytics/overview` | Signed in | Dashboard numbers and charts for your role (MongoDB aggregation) |
 | `POST /bookings` | Customer | Book a package |
 | `GET /bookings` | Customer, manager, admin | Your bookings (the admin sees all) |
 | `GET /bookings/:id` | Customer, manager | One booking |
