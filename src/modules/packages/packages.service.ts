@@ -11,6 +11,7 @@ import { Package } from "./package.model.js";
 // _id comes last in every sort, so two packages with the same price or time never swap places between pages
 const sortOptions: Record<ListPackagesQuery["sort"], Record<string, SortOrder>> = {
   newest: { createdAt: -1, _id: -1 },
+  featured: { isFeatured: -1, createdAt: -1, _id: -1 }, // the home page: featured first, then the newest
   price_asc: { pricePerPerson: 1, _id: 1 },
   price_desc: { pricePerPerson: -1, _id: -1 },
 };

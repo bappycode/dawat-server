@@ -9,7 +9,7 @@ export const listPackagesQuerySchema = z
     minPrice: optionalWholeNumber("minPrice", 0),
     maxPrice: optionalWholeNumber("maxPrice", 0),
     sort: z
-      .enum(["newest", "price_asc", "price_desc"], { error: "sort must be newest, price_asc or price_desc" })
+      .enum(["newest", "price_asc", "price_desc", "featured"], { error: "sort must be newest, price_asc, price_desc or featured" })
       .default("newest"),
     page: optionalWholeNumber("page", 1).transform((page) => page ?? 1),
     limit: optionalWholeNumber("limit", 1, 24).transform((limit) => limit ?? 9),
