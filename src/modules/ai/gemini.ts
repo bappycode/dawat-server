@@ -34,7 +34,8 @@ export const askGemini = async (systemInstruction: string, messages: ChatMessage
   const ai = new GoogleGenAI({ apiKey: env.GEMINI_API_KEY });
   const deadline = AbortSignal.timeout(totalTimeoutMs);
 
-  for (const model of models) {
+  // The list is gone through twice: a busy model is often free a few seconds later
+  for (const model of [...models, ...models]) {
     try {
       const response = await ai.models.generateContent({
         model,
@@ -52,10 +53,10 @@ export const askGemini = async (systemInstruction: string, messages: ChatMessage
       // Busy, quota, timeout, a wrong key or an unreadable answer: keep the reason for us
       const status = error instanceof ApiError ? error.status : undefined;
       console.error(`Gemini call failed (${model}):`, status ?? "", error instanceof Error ? error.message : error);
-      if (deadline.aborted) break;
+      if (deadline.aborted) break; // the visitor has waited long enough
     }
   }
 
-  // Every model failed: the visitor gets one friendly message
+  // Nothing worked: the visitor gets one friendly message
   throw unavailable();
 };
