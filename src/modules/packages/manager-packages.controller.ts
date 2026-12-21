@@ -1,6 +1,8 @@
 import type { Request, Response } from "express";
 import { getAuthUser } from "../../middlewares/authenticate.js";
+import { AppError } from "../../utils/app-error.js";
 import { sendResponse } from "../../utils/send-response.js";
+import { listAllPackages, setPackageHidden } from "./admin-packages.service.js";
 import {
   changeMyPackageStatus,
   createPackage,
@@ -12,12 +14,13 @@ import {
 import type { ChangeStatusBody, CreatePackageBody, UpdatePackageBody } from "./manager-packages.validation.js";
 import type { ListMyPackagesQuery } from "./packages.validation.js";
 
-export const getMyPackages = async (req: Request, res: Response) => {
-  const { id } = getAuthUser(req);
+// A manager gets their own packages, an admin gets everyone's
+export const getManagedPackages = async (req: Request, res: Response) => {
+  const { id, role } = getAuthUser(req);
   const query: ListMyPackagesQuery = res.locals.query; // already checked and cleaned by validate()
-  const { items, meta } = await listMyPackages(id, query);
+  const { items, meta } = role === "admin" ? await listAllPackages(query) : await listMyPackages(id, query);
 
-  sendResponse(res, { message: "Your packages", data: items, meta });
+  sendResponse(res, { message: role === "admin" ? "All packages" : "Your packages", data: items, meta });
 };
 
 export const getMyPackageById = async (req: Request, res: Response) => {
@@ -40,13 +43,27 @@ export const patchPackage = async (req: Request, res: Response) => {
   sendResponse(res, { message: "Package updated", data: await updatePackage(id, String(req.params.id), body) });
 };
 
+// Sent the wrong status for your role: the same kind of reply as a validation error
+const wrongStatus = (message: string) => new AppError("Validation failed", 400, [{ field: "status", message }]);
+
 export const patchPackageStatus = async (req: Request, res: Response) => {
-  const { id } = getAuthUser(req);
-  const body: ChangeStatusBody = res.locals.body;
+  const { id, role } = getAuthUser(req);
+  const { status }: ChangeStatusBody = res.locals.body;
+  const packageId = String(req.params.id);
+
+  if (role === "admin") {
+    if (status === "published") throw wrongStatus("An admin can only hide (hidden_by_admin) or restore (unpublished)");
+    const hide = status === "hidden_by_admin";
+
+    sendResponse(res, { message: hide ? "Package hidden" : "Package restored", data: await setPackageHidden(packageId, hide) });
+    return;
+  }
+
+  if (status === "hidden_by_admin") throw wrongStatus("status must be published or unpublished");
 
   sendResponse(res, {
-    message: body.status === "published" ? "Package published" : "Package unpublished",
-    data: await changeMyPackageStatus(id, String(req.params.id), body.status),
+    message: status === "published" ? "Package published" : "Package unpublished",
+    data: await changeMyPackageStatus(id, packageId, status),
   });
 };
 

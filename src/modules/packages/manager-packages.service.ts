@@ -56,7 +56,7 @@ const toManagerPackage = (item: PackageRecord) => ({
 });
 
 // One row of the manager's list. The status endpoint answers with the same shape.
-type ListRecord = {
+export type ListRecord = {
   _id: unknown;
   name: string;
   images: string[];
@@ -68,7 +68,7 @@ type ListRecord = {
   updatedAt?: Date;
 };
 
-const toListItem = (item: ListRecord) => ({
+export const toListItem = (item: ListRecord) => ({
   id: String(item._id),
   name: item.name,
   coverImage: item.images[0] ?? null,

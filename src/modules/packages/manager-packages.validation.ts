@@ -70,7 +70,8 @@ export const createPackageBodySchema = z.object({
 
 // PATCH /packages/:id/status. The only two choices a manager has.
 export const changeStatusBodySchema = z.object({
-  status: z.enum(["published", "unpublished"], { error: "status must be published or unpublished" }),
+  // A manager publishes or unpublishes, an admin hides or restores. The controller checks who may send what.
+  status: z.enum(["published", "unpublished", "hidden_by_admin"], { error: "status must be published, unpublished or hidden_by_admin" }),
 });
 
 export type ChangeStatusBody = z.infer<typeof changeStatusBodySchema>;
