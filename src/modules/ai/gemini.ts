@@ -4,8 +4,10 @@ import { env } from "../../config/env.js";
 import { AppError } from "../../utils/app-error.js";
 import type { ChatMessage } from "./ai.validation.js";
 
-const model = "gemini-3.5-flash-lite";
-const timeoutMs = 20_000;
+// Free models are often "busy", so when one fails the next one is tried
+const models = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemma-4-26b-a4b-it"];
+const totalTimeoutMs = 20_000; // the longest a visitor waits
+const attemptTimeoutMs = 8_000; // one slow model must leave time for the next
 
 // The shape the model must answer in. Gemini gets it as a JSON schema, and we check the answer against it too.
 const answerSchema = z.object({
@@ -29,24 +31,31 @@ export const askGemini = async (systemInstruction: string, messages: ChatMessage
     parts: [{ text: message.text }],
   }));
 
-  try {
-    const ai = new GoogleGenAI({ apiKey: env.GEMINI_API_KEY });
-    const response = await ai.models.generateContent({
-      model,
-      contents,
-      config: {
-        systemInstruction,
-        responseMimeType: "application/json",
-        responseJsonSchema,
-        abortSignal: AbortSignal.timeout(timeoutMs),
-      },
-    });
+  const ai = new GoogleGenAI({ apiKey: env.GEMINI_API_KEY });
+  const deadline = AbortSignal.timeout(totalTimeoutMs);
 
-    return answerSchema.parse(JSON.parse(response.text ?? ""));
-  } catch (error) {
-    // Quota, timeout, a wrong key or an unreadable answer: the visitor gets one friendly message, we keep the reason
-    const status = error instanceof ApiError ? error.status : undefined;
-    console.error("Gemini call failed:", status ?? "", error instanceof Error ? error.message : error);
-    throw unavailable();
+  for (const model of models) {
+    try {
+      const response = await ai.models.generateContent({
+        model,
+        contents,
+        config: {
+          systemInstruction,
+          responseMimeType: "application/json",
+          responseJsonSchema,
+          abortSignal: AbortSignal.any([deadline, AbortSignal.timeout(attemptTimeoutMs)]),
+        },
+      });
+
+      return answerSchema.parse(JSON.parse(response.text ?? ""));
+    } catch (error) {
+      // Busy, quota, timeout, a wrong key or an unreadable answer: keep the reason for us
+      const status = error instanceof ApiError ? error.status : undefined;
+      console.error(`Gemini call failed (${model}):`, status ?? "", error instanceof Error ? error.message : error);
+      if (deadline.aborted) break;
+    }
   }
+
+  // Every model failed: the visitor gets one friendly message
+  throw unavailable();
 };
