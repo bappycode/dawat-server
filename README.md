@@ -1,12 +1,101 @@
 # Dawat Co API
 
-REST API for the Dawat Co catering platform. Built with Express 5, TypeScript and Mongoose.
+The REST API of **Dawat Co**, a catering booking platform for Bangladesh (built for the CaterPro brief).
+Customers find a catering package, book it for an event and pay after the event. Caterers manage their packages and bookings, and an admin looks after the platform.
 
-## Setup
+| | |
+|---|---|
+| Live API | `https://dawat-server.vercel.app/api/v1` ([health check](https://dawat-server.vercel.app/api/v1/health)) |
+| Live website | https://dawat-client.vercel.app |
+| Website code | https://github.com/bappycode/dawat-client |
 
-1. Install dependencies: `npm install`
-2. Copy `.env.example` to `.env` and fill in the values.
-3. Start the dev server: `npm run dev`
+## Key features
+
+- **Secure by role.** Every protected route checks a JWT from the website, then reads the user's role and status from the database. A suspended account is refused at once.
+- **Packages.** Search, category filter, price range, sorting and pagination all run in the database query. Menu items live inside the package.
+- **Bookings.** The server works out the total (`price per person x guests`) and never trusts a number from the browser. Status flow: pending, accepted or rejected, preparation, in progress, completed.
+- **Payments.** Stripe Checkout (test mode). The payment is confirmed by Stripe's signed webhook, a booking cannot be paid twice, and every attempt is kept as a transaction.
+- **AI assistant.** `/ai/chat` recommends only real, public packages. Names, prices and totals come from the database, not from the model. Limited to 10 messages a minute per visitor.
+- **Admin.** Make managers, suspend or activate people, hide or restore packages, manage categories, see every booking and payment.
+- **Reviews.** One review per completed and paid booking.
+
+## Built with
+
+Node.js 24, TypeScript, Express 5, MongoDB Atlas with Mongoose 9, deployed on Vercel.
+
+## npm packages
+
+| Package | Used for |
+|---|---|
+| `express` | Web server and routing |
+| `mongoose` | MongoDB models and queries |
+| `zod` | Checking request input and environment variables |
+| `jose` | Verifying JWTs against the website's public keys |
+| `stripe` | Checkout sessions and webhook signatures |
+| `@google/genai` | Google Gemini, for the assistant |
+| `cors` | Allows only the website's address |
+| `helmet` | Security headers |
+| `morgan` | Request logs while developing |
+| `dotenv` | Reads `.env` |
+
+Development: `typescript`, `tsx`, `eslint`, `prettier`, `@types/express`, `@types/cors`, `@types/morgan`, `@types/node`.
+
+## Endpoints
+
+All paths start with `/api/v1`. "Public" needs no login; the others need `Authorization: Bearer <jwt>`.
+
+| Method and path | Who | What it does |
+|---|---|---|
+| `GET /health` | Public | Server and database status |
+| `GET /categories` | Public | Active categories |
+| `GET /packages` | Public | Search, filter, sort, paginate |
+| `GET /packages/:id`, `GET /packages/:id/reviews` | Public | Package details and reviews |
+| `POST /ai/chat` | Public (rate limited) | Ask the assistant |
+| `GET /me` | Signed in | Your own account |
+| `POST /bookings` | Customer | Book a package |
+| `GET /bookings` | Customer, manager, admin | Your bookings (the admin sees all) |
+| `GET /bookings/:id` | Customer, manager | One booking |
+| `PATCH /bookings/:id/cancel` | Customer | Cancel a pending booking |
+| `PATCH /bookings/:id/decision`, `/progress` | Manager | Accept, reject, move forward |
+| `POST /payments/checkout`, `/payments/confirm` | Customer | Pay with Stripe |
+| `GET /payments` | Customer, manager, admin | Payment history |
+| `POST /payments/webhook` | Stripe | Signed payment events |
+| `POST /reviews` | Customer | Review a paid booking |
+| `GET /manager-profile`, `PATCH /manager-profile` | Manager | Business profile |
+| `POST /packages`, `PATCH /packages/:id`, `DELETE /packages/:id` | Manager | Manage your packages |
+| `GET /packages/manage/list`, `PATCH /packages/:id/status` | Manager, admin | List, publish or hide |
+| `GET /packages/manage/:id` | Manager | Your package, for editing |
+| `GET /users`, `PATCH /users/:id/status`, `POST /users/managers` | Admin | People |
+| `GET /categories/manage`, `POST /categories`, `PATCH /categories/:id`, `DELETE /categories/:id` | Admin | Categories |
+
+## Run it locally
+
+You need Node.js 24, a MongoDB database, and the [website](https://github.com/bappycode/dawat-client) running (it signs users in).
+
+1. `npm install`
+2. Copy `.env.example` to `.env` and fill it in.
+3. `npm run dev` (the API starts on http://localhost:5000)
+
+Optional demo data:
+
+```bash
+npm run seed:demo                              # categories, caterers and packages
+npm run assign:demo -- manager@example.com     # shows which packages a real manager would get
+npm run assign:demo -- manager@example.com --apply
+```
+
+## Environment variables
+
+| Name | What it is |
+|---|---|
+| `MONGODB_URI` | MongoDB connection string (same database as the website) |
+| `CLIENT_URL` | Website address, allowed by CORS |
+| `AUTH_JWKS_URL`, `AUTH_ISSUER`, `AUTH_AUDIENCE` | How to check the website's JWTs |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Stripe test keys |
+| `GEMINI_API_KEY` | Google AI Studio key for the assistant |
+| `NODE_ENV`, `PORT` | Environment and local port |
+
+Secrets live only in `.env` and in the host's settings. They are never committed.
 
 ## Scripts
 
@@ -14,9 +103,7 @@ REST API for the Dawat Co catering platform. Built with Express 5, TypeScript an
 |---|---|
 | `npm run dev` | Runs the server and restarts it when files change |
 | `npm run build` | Compiles TypeScript into `dist/` |
-| `npm start` | Runs the compiled server from `dist/` |
-| `npm run typecheck` | Checks types without writing files |
-
-## Environment variables
-
-See `.env.example` for the full list.
+| `npm start` | Runs the compiled server |
+| `npm run typecheck` | Checks types |
+| `npm run seed:demo` | Adds demo data |
+| `npm run assign:demo` | Gives a manager some demo packages |
