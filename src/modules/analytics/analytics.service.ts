@@ -25,14 +25,21 @@ const ownedBy = ({ id, role }: Viewer) => (role === "admin" ? {} : { [role]: new
 
 // Money actually received: paid transactions only, added up per month
 const paidByMonth = async (match: object) => {
-  const rows = await Transaction.aggregate<{ _id: string; total: number }>([
+  const rows = await Transaction.aggregate<{ _id: string; total: number; count: number }>([
     { $match: { ...match, status: "paid" } },
-    { $group: { _id: { $dateToString: { format: "%Y-%m", date: "$paidAt", timezone: "Asia/Dhaka" } }, total: { $sum: "$amount" } } },
+    {
+      $group: {
+        _id: { $dateToString: { format: "%Y-%m", date: "$paidAt", timezone: "Asia/Dhaka" } },
+        total: { $sum: "$amount" },
+        count: { $sum: 1 },
+      },
+    },
   ]);
   const totals = new Map(rows.map((row) => [row._id, row.total]));
 
   return {
     total: rows.reduce((sum, row) => sum + row.total, 0), // all time
+    count: rows.reduce((sum, row) => sum + row.count, 0), // how many successful payments, all time
     months: lastMonths().map((month) => ({ month, total: totals.get(month) ?? 0 })), // empty months show as 0
   };
 };
