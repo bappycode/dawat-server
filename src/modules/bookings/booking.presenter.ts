@@ -81,9 +81,11 @@ const toDetails = (record: BookingRecord, viewer: Viewer, people: People) => ({
   statusHistory: record.statusHistory.map((change) => ({ status: change.status, at: change.at, note: change.note })),
   rejectionReason: record.rejectionReason,
   // Managers see who booked (the phone is the one typed on the booking). Customers see the business.
-  ...(viewer.role === "manager"
-    ? { customer: { name: people.customerNames.get(String(record.customer)) ?? "Customer", phone: record.contactPhone } }
-    : { business: people.businesses.get(String(record.manager)) ?? { name: "Caterer" } }),
+  // An admin sees both sides.
+  ...(viewer.role !== "customer" && {
+    customer: { name: people.customerNames.get(String(record.customer)) ?? "Customer", phone: record.contactPhone },
+  }),
+  ...(viewer.role !== "manager" && { business: people.businesses.get(String(record.manager)) ?? { name: "Caterer" } }),
 });
 
 export const presentBookings = async (records: BookingRecord[], viewer: Viewer) => {

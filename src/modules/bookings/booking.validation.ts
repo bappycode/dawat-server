@@ -2,7 +2,8 @@ import { z } from "zod";
 import { emptyToUndefined } from "../../utils/empty-to-undefined.js";
 import { optionalWholeNumber } from "../../utils/optional-whole-number.js";
 import { requiredPhoneSchema } from "../../utils/phone.js";
-import { bookingStatuses, eventTypes } from "./booking.model.js";
+import { isObjectId } from "../../utils/object-id.js";
+import { bookingStatuses, eventTypes, paymentStatuses } from "./booking.model.js";
 
 const DAY = 24 * 60 * 60 * 1000;
 const BANGLADESH_OFFSET = 6 * 60 * 60 * 1000; // Bangladesh time is UTC+6
@@ -68,11 +69,29 @@ export const createBookingBodySchema = z.object({
   ),
 });
 
+// A day typed as "2026-12-25", turned into the date the database stores for event days (00:00 UTC)
+const dayFilter = (name: string) =>
+  z.preprocess(
+    emptyToUndefined,
+    z.iso
+      .date({ error: `${name} must be a date like 2026-12-25` })
+      .transform((day) => new Date(`${day}T00:00:00.000Z`))
+      .optional(),
+  );
+
 // GET /bookings?status=pending&page=2
+// search, manager, paymentStatus, eventFrom and eventTo are only used for an admin (see listBookings)
 export const listBookingsQuerySchema = z.object({
   status: z
     .enum(["all", "upcoming", ...bookingStatuses], { error: `status must be all, upcoming or one of: ${bookingStatuses.join(", ")}` })
     .default("all"),
+  search: z.preprocess(emptyToUndefined, z.string().trim().max(100, "search must be 100 characters or less").optional()),
+  manager: z.preprocess(emptyToUndefined, z.string().refine(isObjectId, "manager must be a valid id").optional()),
+  paymentStatus: z
+    .enum(["all", ...paymentStatuses], { error: `paymentStatus must be all or one of: ${paymentStatuses.join(", ")}` })
+    .default("all"),
+  eventFrom: dayFilter("eventFrom"),
+  eventTo: dayFilter("eventTo"),
   page: optionalWholeNumber("page", 1).transform((page) => page ?? 1),
   limit: optionalWholeNumber("limit", 1, 50).transform((limit) => limit ?? 10),
 });
@@ -107,5 +126,15 @@ export const progressBodySchema = z.object({
   }),
 });
 
+// PATCH /bookings/:id/admin-cancel. The admin cancels an inappropriate or fraudulent booking and says why.
+export const adminCancelBodySchema = z.object({
+  reason: z
+    .string({ error: "Give a reason for cancelling" })
+    .trim()
+    .min(3, "Reason must be at least 3 characters")
+    .max(500, "Reason must be 500 characters or less"),
+});
+
 export type DecisionBody = z.infer<typeof decisionBodySchema>;
+export type AdminCancelBody = z.infer<typeof adminCancelBodySchema>;
 export type ProgressBody = z.infer<typeof progressBodySchema>;

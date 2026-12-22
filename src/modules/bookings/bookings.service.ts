@@ -1,12 +1,13 @@
 import { type QueryFilter, Types } from "mongoose";
 import { AppError } from "../../utils/app-error.js";
+import { escapeRegex } from "../../utils/escape-regex.js";
 import { isObjectId } from "../../utils/object-id.js";
 import { publicPackageFilter } from "../packages/package-visibility.js";
 import { Package } from "../packages/package.model.js";
 import { User } from "../users/user.model.js";
-import { Booking, type BookingFields, type BookingStatus } from "./booking.model.js";
+import { activeBookingStatuses, Booking, type BookingFields, type BookingStatus } from "./booking.model.js";
 import { type BookingRecord, presentBooking, presentBookings, type Viewer } from "./booking.presenter.js";
-import type { CreateBookingBody, DecisionBody, ListBookingsQuery, ProgressBody } from "./booking.validation.js";
+import type { AdminCancelBody, CreateBookingBody, DecisionBody, ListBookingsQuery, ProgressBody } from "./booking.validation.js";
 import { notifyNewBooking, notifyStatusChange } from "../notifications/notify.js";
 
 // Every read starts from this filter. It is what makes a booking "mine":
@@ -72,9 +73,35 @@ export const createBooking = async (customerId: string, input: CreateBookingBody
 
 const upcomingStatuses: BookingStatus[] = ["confirmed", "preparation", "in_progress"];
 
+// The extra filters of the admin's bookings page. Only an admin gets them: for anyone else a
+// "customer" filter could replace the "only my bookings" rule, so they are never applied.
+const adminFilters = async (query: ListBookingsQuery) => {
+  const filter: QueryFilter<BookingFields> = {};
+
+  if (query.manager) {
+    filter.manager = new Types.ObjectId(query.manager);
+  }
+  if (query.paymentStatus !== "all") {
+    filter.paymentStatus = query.paymentStatus;
+  }
+  if (query.eventFrom || query.eventTo) {
+    filter.eventDate = { ...(query.eventFrom && { $gte: query.eventFrom }), ...(query.eventTo && { $lte: query.eventTo }) };
+  }
+  if (query.search) {
+    // The customer's name lives on the user, so find the matching people first
+    const people = await User.find({ name: { $regex: escapeRegex(query.search), $options: "i" } })
+      .select("_id")
+      .limit(200)
+      .lean();
+    filter.customer = { $in: people.map((person) => person._id) };
+  }
+
+  return filter;
+};
+
 // The viewer's bookings, newest first, one page at a time
 export const listBookings = async (viewer: Viewer, query: ListBookingsQuery) => {
-  const filter = myBookings(viewer);
+  const filter: QueryFilter<BookingFields> = { ...myBookings(viewer), ...(viewer.role === "admin" && (await adminFilters(query))) };
 
   if (query.status === "upcoming") {
     filter.status = { $in: upcomingStatuses }; // accepted and not yet completed: the events page
@@ -119,7 +146,7 @@ export const getBooking = async (viewer: Viewer, id: string) => {
 type Move = {
   viewer: Viewer;
   id: string;
-  from: BookingStatus; // the only status it may move FROM
+  from: BookingStatus | BookingStatus[]; // the only status(es) it may move FROM
   to: BookingStatus;
   note?: string;
   extra?: Partial<Pick<BookingFields, "rejectionReason">>; // other fields to set in the same update
@@ -134,7 +161,7 @@ const moveBooking = async ({ viewer, id, from, to, note, extra }: Move) => {
   }
 
   const record = await Booking.findOneAndUpdate(
-    { _id: id, ...myBookings(viewer), status: from },
+    { _id: id, ...myBookings(viewer), status: { $in: [from].flat() } },
     {
       $set: { status: to, ...extra },
       $push: { statusHistory: { status: to, at: new Date(), by: new Types.ObjectId(viewer.id), note } },
@@ -143,7 +170,7 @@ const moveBooking = async ({ viewer, id, from, to, note, extra }: Move) => {
   ).lean<BookingRecord>();
 
   if (record) {
-    await notifyStatusChange(record, to);
+    await notifyStatusChange(record, to, viewer.role);
     return presentBooking(record, viewer);
   }
 
@@ -157,6 +184,11 @@ const moveBooking = async ({ viewer, id, from, to, note, extra }: Move) => {
 // The customer withdraws a request that nobody has answered yet
 export const cancelBooking = (customerId: string, id: string) =>
   moveBooking({ viewer: { id: customerId, role: "customer" }, id, from: "pending", to: "cancelled" });
+
+// The admin stops an inappropriate or fraudulent booking at any step before it is completed.
+// The reason goes into the booking's history, where the customer and the caterer can read it.
+export const adminCancelBooking = (adminId: string, id: string, body: AdminCancelBody) =>
+  moveBooking({ viewer: { id: adminId, role: "admin" }, id, from: [...activeBookingStatuses], to: "cancelled", note: body.reason });
 
 // The manager accepts (-> confirmed) or rejects (-> rejected, with the reason)
 export const decideBooking = (managerId: string, id: string, body: DecisionBody) => {

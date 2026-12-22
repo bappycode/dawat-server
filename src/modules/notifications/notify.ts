@@ -41,10 +41,31 @@ const statusMessages: Partial<Record<BookingStatus, { title: string; text: strin
   completed: { title: "Event completed", text: "is completed. You can pay now." },
 };
 
-export const notifyStatusChange = async (booking: BookingInfo, status: BookingStatus) => {
+// `by` is who made the change. A cancel by the admin is told to both sides, a cancel by the customer to the caterer.
+export const notifyStatusChange = async (booking: BookingInfo, status: BookingStatus, by: "customer" | "manager" | "admin") => {
   const { name } = booking.packageSnapshot;
 
-  // Only the customer cancels, so the caterer is the one to tell
+  if (status === "cancelled" && by === "admin") {
+    await notify(
+      {
+        user: booking.customer,
+        type: "booking_status",
+        title: "Booking cancelled",
+        message: `Your booking for ${name} was cancelled by an admin. Open it to see the reason.`,
+        link: linkFor("customer", booking),
+      },
+      {
+        user: booking.manager,
+        type: "booking_status",
+        title: "Booking cancelled",
+        message: `The request for ${name} was cancelled by an admin.`,
+        link: linkFor("manager", booking),
+      },
+    );
+    return;
+  }
+
+  // Otherwise only the customer cancels, so the caterer is the one to tell
   if (status === "cancelled") {
     await notify({
       user: booking.manager,

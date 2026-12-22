@@ -1,8 +1,8 @@
 import type { Request, Response } from "express";
 import { getAuthUser } from "../../middlewares/authenticate.js";
 import { sendResponse } from "../../utils/send-response.js";
-import type { CreateBookingBody, DecisionBody, ListBookingsQuery, ProgressBody } from "./booking.validation.js";
-import { cancelBooking, createBooking, decideBooking, getBooking, listBookings, progressBooking } from "./bookings.service.js";
+import type { AdminCancelBody, CreateBookingBody, DecisionBody, ListBookingsQuery, ProgressBody } from "./booking.validation.js";
+import { adminCancelBooking, cancelBooking, createBooking, decideBooking, getBooking, listBookings, progressBooking } from "./bookings.service.js";
 import { getViewer } from "./get-viewer.js";
 
 export const postBooking = async (req: Request, res: Response) => {
@@ -27,6 +27,12 @@ export const patchCancel = async (req: Request, res: Response) => {
   const { id } = getAuthUser(req);
 
   sendResponse(res, { message: "Booking cancelled", data: await cancelBooking(id, String(req.params.id)) });
+};
+
+export const patchAdminCancel = async (req: Request, res: Response) => {
+  const { id } = getAuthUser(req);
+  const body: AdminCancelBody = res.locals.body;
+  sendResponse(res, { message: "Booking cancelled", data: await adminCancelBooking(id, String(req.params.id), body) });
 };
 
 export const patchDecision = async (req: Request, res: Response) => {
