@@ -39,7 +39,7 @@ const transactionSchema = new Schema<TransactionFields>(
 transactionSchema.index({ transactionId: 1 }, { unique: true });
 // A transaction has no session id for a moment after it is created, so only real ids must be unique
 transactionSchema.index({ gatewayRef: 1 }, { unique: true, partialFilterExpression: { gatewayRef: { $type: "string" } } });
-// The database itself refuses a second PAID transaction for one booking (Spec 05, duplicate protection)
+// The database itself refuses a second PAID transaction for one booking (duplicate payment protection)
 transactionSchema.index({ booking: 1 }, { unique: true, partialFilterExpression: { status: "paid" } });
 transactionSchema.index({ customer: 1, createdAt: -1 }); // a customer's history
 transactionSchema.index({ manager: 1, createdAt: -1 }); // a manager's history
