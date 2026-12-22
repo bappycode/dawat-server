@@ -16,6 +16,11 @@ export const changeUserStatusBodySchema = z.object({
   status: z.enum(["active", "suspended"], { error: "status must be active or suspended" }),
 });
 
+// PATCH /users/:id/role. A customer can become a manager or an admin.
+export const changeUserRoleBodySchema = z.object({
+  role: z.enum(["manager", "admin"], { error: "role must be manager or admin" }),
+});
+
 // POST /users/managers. Better Auth stores emails in lowercase, so we compare in lowercase too.
 export const addManagerBodySchema = z.object({
   email: z.string({ error: "email is required" }).trim().toLowerCase().pipe(z.email("Enter a valid email address")),
@@ -23,4 +28,5 @@ export const addManagerBodySchema = z.object({
 
 export type ListUsersQuery = z.infer<typeof listUsersQuerySchema>;
 export type ChangeUserStatusBody = z.infer<typeof changeUserStatusBodySchema>;
+export type ChangeUserRoleBody = z.infer<typeof changeUserRoleBodySchema>;
 export type AddManagerBody = z.infer<typeof addManagerBodySchema>;

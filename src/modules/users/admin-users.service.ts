@@ -113,28 +113,43 @@ const hasUnfinishedBooking = (customerId: Types.ObjectId) =>
     $or: [{ status: { $in: activeBookingStatuses } }, { status: "completed", paymentStatus: { $nin: ["paid", "refunded"] } }],
   });
 
-// Turns an existing customer into a catering manager
-export const makeManager = async (email: string) => {
-  const user = await User.findOne({ email }).select("name role").lean();
-
-  if (!user) {
-    throw new AppError("No account uses this email. Ask the person to register first.", 404);
-  }
-  if (user.role === "manager") {
-    throw new AppError("This person is already a catering manager", 409);
-  }
+// Turns a customer into a manager or an admin. Only customers can be promoted.
+const promote = async (user: { _id: Types.ObjectId; name: string; role?: string }, role: "manager" | "admin") => {
   if (user.role === "admin") {
     throw new AppError("An admin account cannot be changed", 409);
   }
-
-  // A manager cannot open the customer pages, so an unfinished booking could never be cancelled or paid
-  if (await hasUnfinishedBooking(user._id)) {
-    throw new AppError("This person has a booking that is not finished or not paid yet. Make them a manager after that.", 409);
+  if (user.role === "manager") {
+    throw new AppError(role === "manager" ? "This person is already a catering manager" : "A catering manager cannot be made an admin", 409);
   }
-
-  // The profile first, so there is never a manager without one. An existing profile is left as it is.
-  await ManagerProfile.updateOne({ user: user._id }, { $setOnInsert: { businessName: user.name } }, { upsert: true });
-  await User.updateOne({ _id: user._id }, { $set: { role: "manager" } });
-
+  // Managers and admins cannot open the customer pages, so an unfinished booking could never be cancelled or paid
+  if (await hasUnfinishedBooking(user._id)) {
+    throw new AppError(`This person has a booking that is not finished or not paid yet. Make them a ${role} after that.`, 409);
+  }
+  if (role === "manager") {
+    // The profile first, so there is never a manager without one. An existing profile is left as it is.
+    await ManagerProfile.updateOne({ user: user._id }, { $setOnInsert: { businessName: user.name } }, { upsert: true });
+  }
+  await User.updateOne({ _id: user._id }, { $set: { role } });
   return getRow(user._id);
+};
+
+// Turns an existing customer, found by email, into a catering manager
+export const makeManager = async (email: string) => {
+  const user = await User.findOne({ email }).select("name role").lean();
+  if (!user) {
+    throw new AppError("No account uses this email. Ask the person to register first.", 404);
+  }
+  return promote(user, "manager");
+};
+
+// Promotes the customer in the list. Nobody can change their own role.
+export const changeUserRole = async (adminId: string, userId: string, role: "manager" | "admin") => {
+  const user = isObjectId(userId) ? await User.findById(userId).select("name role").lean() : null;
+  if (!user) {
+    throw new AppError("User not found", 404);
+  }
+  if (userId === adminId) {
+    throw new AppError("You cannot change your own account", 409);
+  }
+  return promote(user, role);
 };

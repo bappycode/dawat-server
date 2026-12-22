@@ -2,9 +2,9 @@ import { Router } from "express";
 import { authenticate } from "../../middlewares/authenticate.js";
 import { authorize } from "../../middlewares/authorize.js";
 import { validate } from "../../middlewares/validate.js";
-import { getUsers, patchUserStatus, postManager } from "./admin-users.controller.js";
+import { getUsers, patchUserRole, patchUserStatus, postManager } from "./admin-users.controller.js";
 import { getMe } from "./users.controller.js";
-import { addManagerBodySchema, changeUserStatusBodySchema, listUsersQuerySchema } from "./users.validation.js";
+import { addManagerBodySchema, changeUserRoleBodySchema, changeUserStatusBodySchema, listUsersQuerySchema } from "./users.validation.js";
 
 export const usersRoutes = Router();
 
@@ -18,4 +18,5 @@ usersRoutes.get("/me", authenticate, getMe);
 // The admin's lists of managers and customers, and what the admin can change
 usersRoutes.get("/users", adminOnly, validate("query", listUsersQuerySchema), getUsers);
 usersRoutes.patch("/users/:id/status", adminOnly, validate("body", changeUserStatusBodySchema), patchUserStatus);
+usersRoutes.patch("/users/:id/role", adminOnly, validate("body", changeUserRoleBodySchema), patchUserRole);
 usersRoutes.post("/users/managers", adminOnly, validate("body", addManagerBodySchema), postManager);
