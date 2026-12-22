@@ -57,10 +57,11 @@ All paths start with `/api/v1`. "Public" needs no login; the others need `Author
 | `GET /notifications`, `PATCH /notifications/:id/read`, `/notifications/read-all` | Signed in | Your notifications |
 | `GET /analytics/overview` | Signed in | Dashboard numbers and charts for your role (MongoDB aggregation) |
 | `POST /bookings` | Customer | Book a package |
-| `GET /bookings` | Customer, manager, admin | Your bookings (the admin sees all) |
-| `GET /bookings/:id` | Customer, manager | One booking |
+| `GET /bookings` | Customer, manager, admin | Your bookings. The admin sees all, and can also search by customer name and filter by caterer, payment status and event dates |
+| `GET /bookings/:id` | Customer, manager, admin | One booking (the admin sees both the customer and the caterer) |
 | `PATCH /bookings/:id/cancel` | Customer | Cancel a pending booking |
 | `PATCH /bookings/:id/decision`, `/progress` | Manager | Accept, reject, move forward |
+| `PATCH /bookings/:id/admin-cancel` | Admin | Stop an inappropriate or fraudulent booking, with a reason |
 | `POST /payments/checkout`, `/payments/confirm` | Customer | Pay with Stripe |
 | `GET /payments` | Customer, manager, admin | Payment history |
 | `POST /payments/webhook` | Stripe | Signed payment events |
@@ -69,7 +70,7 @@ All paths start with `/api/v1`. "Public" needs no login; the others need `Author
 | `POST /packages`, `PATCH /packages/:id`, `DELETE /packages/:id` | Manager | Manage your packages |
 | `GET /packages/manage/list`, `PATCH /packages/:id/status` | Manager, admin | List, publish or hide |
 | `GET /packages/manage/:id` | Manager | Your package, for editing |
-| `GET /users`, `PATCH /users/:id/status`, `POST /users/managers` | Admin | People |
+| `GET /users`, `PATCH /users/:id/status`, `PATCH /users/:id/role`, `POST /users/managers` | Admin | People: suspend or activate, make a customer a manager or admin |
 | `GET /categories/manage`, `POST /categories`, `PATCH /categories/:id`, `DELETE /categories/:id` | Admin | Categories |
 
 ## Environment variables
