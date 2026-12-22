@@ -38,7 +38,7 @@ Node.js 24, TypeScript, Express 5, MongoDB Atlas with Mongoose 9, deployed on Ve
 | `morgan` | Request logs while developing |
 | `dotenv` | Reads `.env` |
 
-Development: `typescript`, `tsx`, `eslint`, `prettier`, `@types/express`, `@types/cors`, `@types/morgan`, `@types/node`.
+Development: `typescript`, `tsx`, `@types/express`, `@types/cors`, `@types/morgan`, `@types/node`.
 
 ## Endpoints
 
@@ -72,22 +72,6 @@ All paths start with `/api/v1`. "Public" needs no login; the others need `Author
 | `GET /users`, `PATCH /users/:id/status`, `POST /users/managers` | Admin | People |
 | `GET /categories/manage`, `POST /categories`, `PATCH /categories/:id`, `DELETE /categories/:id` | Admin | Categories |
 
-## Run it locally
-
-You need Node.js 24, a MongoDB database, and the [website](https://github.com/bappycode/dawat-client) running (it signs users in).
-
-1. `npm install`
-2. Copy `.env.example` to `.env` and fill it in.
-3. `npm run dev` (the API starts on http://localhost:5000)
-
-Optional demo data:
-
-```bash
-npm run seed:demo                              # categories, caterers and packages
-npm run assign:demo -- manager@example.com     # shows which packages a real manager would get
-npm run assign:demo -- manager@example.com --apply
-```
-
 ## Environment variables
 
 | Name | What it is |
@@ -109,5 +93,3 @@ Secrets live only in `.env` and in the host's settings. They are never committed
 | `npm run build` | Compiles TypeScript into `dist/` |
 | `npm start` | Runs the compiled server |
 | `npm run typecheck` | Checks types |
-| `npm run seed:demo` | Adds demo data |
-| `npm run assign:demo` | Gives a manager some demo packages |
