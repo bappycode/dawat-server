@@ -14,4 +14,4 @@ paymentsRoutes.use(authenticate);
 paymentsRoutes.post("/checkout", authorize("customer"), validate("body", checkoutBodySchema), postCheckout);
 paymentsRoutes.post("/confirm", authorize("customer"), validate("body", confirmBodySchema), postConfirm);
 paymentsRoutes.get("/", authorize("customer", "manager", "admin"), validate("query", listPaymentsQuerySchema), getPayments);
-paymentsRoutes.get("/:id", authorize("admin"), getPaymentById);
+paymentsRoutes.get("/:id", authorize("admin", "manager"), getPaymentById);

@@ -52,8 +52,9 @@ export const presentPaymentDetails = async (record: TransactionRecord, viewer: V
     customerEmail: customer?.email ?? null,
     bookingStatus: booking?.status ?? null,
     bookingPaymentStatus: booking?.paymentStatus ?? null,
-    gatewayRef: record.gatewayRef ?? null,
-    paymentIntent: record.paymentIntent ?? null,
+    // the Stripe references are for the admin only
+    gatewayRef: viewer.role === "admin" ? (record.gatewayRef ?? null) : null,
+    paymentIntent: viewer.role === "admin" ? (record.paymentIntent ?? null) : null,
     updatedAt: record.updatedAt ?? record.createdAt,
   };
 };
