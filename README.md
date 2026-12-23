@@ -64,15 +64,19 @@ All paths start with `/api/v1`. "Public" needs no login; the others need `Author
 | `PATCH /bookings/:id/admin-cancel` | Admin | Stop an inappropriate or fraudulent booking, with a reason |
 | `POST /payments/checkout`, `/payments/confirm` | Customer | Pay with Stripe |
 | `GET /payments` | Customer, manager, admin | Payment history |
-| `GET /payments/:id` | Admin | One transaction with all its details |
+| `GET /payments/:id` | Admin, Manager | One transaction with all its details (a manager only their own) |
 | `POST /payments/webhook` | Stripe | Signed payment events |
 | `POST /reviews` | Customer | Review a paid booking |
 | `GET /manager-profile`, `PATCH /manager-profile` | Manager | Business profile |
-| `POST /packages`, `PATCH /packages/:id`, `DELETE /packages/:id` | Manager | Manage your packages |
+| `POST /packages`, `DELETE /packages/:id` | Manager | Add or delete your packages |
+| `PATCH /packages/:id` | Manager, admin | Edit a package (a manager only their own) |
 | `GET /packages/manage/list`, `PATCH /packages/:id/status` | Manager, admin | List, publish or hide |
-| `GET /packages/manage/:id` | Manager | Your package, for editing |
+| `GET /packages/manage/:id` | Manager, admin | One package with everything, for editing |
 | `GET /users`, `PATCH /users/:id/status`, `PATCH /users/:id/role`, `POST /users/managers` | Admin | People: suspend or activate, make a customer a manager or admin |
 | `GET /users/managers/:id` | Admin | One manager and their business profile |
+| `GET /users/customers/:id` | Admin | One customer |
+| `POST /bookings/:id/issue` | Customer | Report a problem with a booking |
+| `PATCH /bookings/:id/issue/resolve` | Admin | Answer a reported problem |
 | `GET /categories/manage`, `POST /categories`, `PATCH /categories/:id`, `DELETE /categories/:id` | Admin | Categories |
 
 ## Environment variables
