@@ -64,6 +64,7 @@ All paths start with `/api/v1`. "Public" needs no login; the others need `Author
 | `PATCH /bookings/:id/admin-cancel` | Admin | Stop an inappropriate or fraudulent booking, with a reason |
 | `POST /payments/checkout`, `/payments/confirm` | Customer | Pay with Stripe |
 | `GET /payments` | Customer, manager, admin | Payment history |
+| `GET /payments/:id` | Admin | One transaction with all its details |
 | `POST /payments/webhook` | Stripe | Signed payment events |
 | `POST /reviews` | Customer | Review a paid booking |
 | `GET /manager-profile`, `PATCH /manager-profile` | Manager | Business profile |
@@ -71,6 +72,7 @@ All paths start with `/api/v1`. "Public" needs no login; the others need `Author
 | `GET /packages/manage/list`, `PATCH /packages/:id/status` | Manager, admin | List, publish or hide |
 | `GET /packages/manage/:id` | Manager | Your package, for editing |
 | `GET /users`, `PATCH /users/:id/status`, `PATCH /users/:id/role`, `POST /users/managers` | Admin | People: suspend or activate, make a customer a manager or admin |
+| `GET /users/managers/:id` | Admin | One manager and their business profile |
 | `GET /categories/manage`, `POST /categories`, `PATCH /categories/:id`, `DELETE /categories/:id` | Admin | Categories |
 
 ## Environment variables

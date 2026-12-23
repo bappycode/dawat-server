@@ -1,5 +1,6 @@
 import type { Types } from "mongoose";
 import { Booking } from "../bookings/booking.model.js";
+import { User } from "../users/user.model.js";
 import { type BookingRecord, loadPeople, type Viewer } from "../bookings/booking.presenter.js";
 import type { TransactionFields } from "./transaction.model.js";
 
@@ -35,4 +36,24 @@ export const presentPayments = async (records: TransactionRecord[], viewer: View
       ...(viewer.role !== "manager" && { businessName: people.businesses.get(String(record.manager))?.name ?? "Caterer" }),
     };
   });
+};
+
+// Everything about one payment, for the admin's details page: the list row plus the customer's email,
+// the booking's status and the gateway's references
+export const presentPaymentDetails = async (record: TransactionRecord, viewer: Viewer) => {
+  const [[row], customer, booking] = await Promise.all([
+    presentPayments([record], viewer),
+    User.findById(record.customer).select("email").lean(),
+    Booking.findById(record.booking).select("status paymentStatus").lean(),
+  ]);
+
+  return {
+    ...row,
+    customerEmail: customer?.email ?? null,
+    bookingStatus: booking?.status ?? null,
+    bookingPaymentStatus: booking?.paymentStatus ?? null,
+    gatewayRef: record.gatewayRef ?? null,
+    paymentIntent: record.paymentIntent ?? null,
+    updatedAt: record.updatedAt ?? record.createdAt,
+  };
 };

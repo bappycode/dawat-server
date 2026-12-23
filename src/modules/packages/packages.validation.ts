@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isObjectId } from "../../utils/object-id.js";
 import { optionalWholeNumber } from "../../utils/optional-whole-number.js";
 
 // What GET /packages accepts: /packages?q=biryani&category=wedding&minPrice=500&sort=price_asc&page=2
@@ -29,6 +30,7 @@ export const listMyPackagesQuerySchema = z.object({
     })
     .default("all"),
   q: z.string().trim().max(100, "Search text must be 100 characters or less").optional(),
+  manager: z.string().refine(isObjectId, "manager must be a valid id").optional(), // only used for an admin
   page: optionalWholeNumber("page", 1).transform((page) => page ?? 1),
   limit: optionalWholeNumber("limit", 1, 50).transform((limit) => limit ?? 10),
 });

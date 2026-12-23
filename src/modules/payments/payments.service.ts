@@ -1,6 +1,8 @@
 import { type QueryFilter, Types } from "mongoose";
+import { AppError } from "../../utils/app-error.js";
+import { isObjectId } from "../../utils/object-id.js";
 import type { Viewer } from "../bookings/booking.presenter.js";
-import { presentPayments, type TransactionRecord } from "./payment.presenter.js";
+import { presentPaymentDetails, presentPayments, type TransactionRecord } from "./payment.presenter.js";
 import type { ListPaymentsQuery } from "./payments.validation.js";
 import { Transaction, type TransactionFields } from "./transaction.model.js";
 
@@ -9,6 +11,17 @@ const myPayments = (viewer: Viewer): QueryFilter<TransactionFields> => {
   if (viewer.role === "admin") return {};
 
   return viewer.role === "customer" ? { customer: new Types.ObjectId(viewer.id) } : { manager: new Types.ObjectId(viewer.id) };
+};
+
+// One payment with all its details. A made-up id and a missing one both look the same: not found.
+export const getPayment = async (viewer: Viewer, id: string) => {
+  const record = isObjectId(id) ? await Transaction.findOne({ _id: id, ...myPayments(viewer) }).lean<TransactionRecord>() : null;
+
+  if (!record) {
+    throw new AppError("Transaction not found", 404);
+  }
+
+  return presentPaymentDetails(record, viewer);
 };
 
 // The viewer's payments, newest first, one page at a time

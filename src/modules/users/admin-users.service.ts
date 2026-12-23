@@ -80,6 +80,30 @@ export const listUsers = async (query: ListUsersQuery) => {
 // One person as a list row (the reply after a change)
 const getRow = async (userId: Types.ObjectId) => (await presentUsers(await findUsers({ _id: userId }, 0, 1)))[0];
 
+// One manager with their business profile, for the admin's details page
+export const getManager = async (userId: string) => {
+  const user = isObjectId(userId) ? await User.findOne({ _id: userId, role: "manager" }).select(`${userFields} phone`).lean() : null;
+  if (!user) {
+    throw new AppError("Manager not found", 404);
+  }
+
+  const [[row], profile] = await Promise.all([
+    presentUsers([user]),
+    ManagerProfile.findOne({ user: user._id }).select("description phone address image").lean(),
+  ]);
+
+  return {
+    ...row,
+    phone: user.phone ?? null,
+    business: {
+      description: profile?.description ?? null,
+      phone: profile?.phone ?? null,
+      address: profile?.address ?? null,
+      image: profile?.image ?? null,
+    },
+  };
+};
+
 // Suspend or activate. Admins cannot be changed here, and nobody can change themselves.
 export const changeUserStatus = async (adminId: string, userId: string, status: "active" | "suspended") => {
   const user = isObjectId(userId) ? await User.findById(userId).select("role").lean() : null;

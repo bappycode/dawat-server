@@ -1,7 +1,7 @@
 import type { Request, Response } from "express";
 import { getAuthUser } from "../../middlewares/authenticate.js";
 import { sendResponse } from "../../utils/send-response.js";
-import { changeUserRole, changeUserStatus, listUsers, makeManager } from "./admin-users.service.js";
+import { changeUserRole, changeUserStatus, getManager, listUsers, makeManager } from "./admin-users.service.js";
 import type { AddManagerBody, ChangeUserRoleBody, ChangeUserStatusBody, ListUsersQuery } from "./users.validation.js";
 
 export const getUsers = async (_req: Request, res: Response) => {
@@ -9,6 +9,10 @@ export const getUsers = async (_req: Request, res: Response) => {
   const { items, meta } = await listUsers(query);
 
   sendResponse(res, { message: "Users", data: items, meta });
+};
+
+export const getManagerById = async (req: Request, res: Response) => {
+  sendResponse(res, { message: "Manager", data: await getManager(String(req.params.id)) });
 };
 
 export const patchUserStatus = async (req: Request, res: Response) => {

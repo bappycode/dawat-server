@@ -36,6 +36,9 @@ export const listAllPackages = async (query: ListMyPackagesQuery) => {
   if (query.status !== "all") {
     filter.status = query.status;
   }
+  if (query.manager) {
+    filter.manager = new Types.ObjectId(query.manager);
+  }
   if (query.q) {
     filter.name = { $regex: escapeRegex(query.q), $options: "i" };
   }
