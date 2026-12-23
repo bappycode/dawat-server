@@ -2,7 +2,7 @@ import type { Request, Response } from "express";
 import { getAuthUser } from "../../middlewares/authenticate.js";
 import { AppError } from "../../utils/app-error.js";
 import { sendResponse } from "../../utils/send-response.js";
-import { listAllPackages, setPackageHidden } from "./admin-packages.service.js";
+import { getPackageOwner, listAllPackages, setPackageHidden } from "./admin-packages.service.js";
 import {
   changeMyPackageStatus,
   createPackage,
@@ -24,9 +24,10 @@ export const getManagedPackages = async (req: Request, res: Response) => {
 };
 
 export const getMyPackageById = async (req: Request, res: Response) => {
-  const { id } = getAuthUser(req);
+  const user = getAuthUser(req);
+  const item = await getMyPackage(user, String(req.params.id));
 
-  sendResponse(res, { message: "Package", data: await getMyPackage(id, String(req.params.id)) });
+  sendResponse(res, { message: "Package", data: user.role === "admin" ? { ...item, ...(await getPackageOwner(item.id)) } : item });
 };
 
 export const postPackage = async (req: Request, res: Response) => {
@@ -37,10 +38,9 @@ export const postPackage = async (req: Request, res: Response) => {
 };
 
 export const patchPackage = async (req: Request, res: Response) => {
-  const { id } = getAuthUser(req);
   const body: UpdatePackageBody = res.locals.body;
 
-  sendResponse(res, { message: "Package updated", data: await updatePackage(id, String(req.params.id), body) });
+  sendResponse(res, { message: "Package updated", data: await updatePackage(getAuthUser(req), String(req.params.id), body) });
 };
 
 // Sent the wrong status for your role: the same kind of reply as a validation error

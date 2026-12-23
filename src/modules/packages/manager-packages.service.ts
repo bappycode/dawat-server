@@ -9,6 +9,8 @@ import type { CreatePackageBody, UpdatePackageBody } from "./manager-packages.va
 import { type MenuItemCategory, Package, type PackageStatus } from "./package.model.js";
 import type { ListMyPackagesQuery } from "./packages.validation.js";
 
+type Editor = { id: string; role?: string };
+
 type CategoryRef = { _id: Types.ObjectId; name: string } | null;
 type OwnPackageFilter = QueryFilter<{ manager: Types.ObjectId; deletedAt: Date | null; status: PackageStatus; name: string }>;
 
@@ -34,6 +36,9 @@ const ownPackages = (managerId: string): OwnPackageFilter => ({
   manager: new Types.ObjectId(managerId),
   deletedAt: null,
 });
+
+// The same, for reading and editing: an admin may open any package that is not deleted
+const editablePackages = (user: Editor): OwnPackageFilter => (user.role === "admin" ? { deletedAt: null } : ownPackages(user.id));
 
 // One package, shaped for the edit form. Create, edit and read-one all answer with this.
 const toManagerPackage = (item: PackageRecord) => ({
@@ -117,13 +122,13 @@ export const listMyPackages = async (managerId: string, query: ListMyPackagesQue
   };
 };
 
-// One of the manager's own packages with every field the edit form needs
-export const getMyPackage = async (managerId: string, id: string) => {
+// One package with every field the edit form needs
+export const getMyPackage = async (user: Editor, id: string) => {
   if (!isObjectId(id)) {
     throw new AppError("Package not found", 404);
   }
 
-  const item = await Package.findOne({ _id: id, ...ownPackages(managerId) }).lean();
+  const item = await Package.findOne({ _id: id, ...editablePackages(user) }).lean();
 
   if (!item) {
     throw new AppError("Package not found", 404);
@@ -154,12 +159,12 @@ export const createPackage = async (managerId: string, input: CreatePackageBody)
 
 // Edit replaces the whole form: every field below is written, and a cleared "additional info" is removed.
 // The status is NOT touched here (the status endpoint changes it), so a package an admin hid stays hidden.
-export const updatePackage = async (managerId: string, id: string, input: UpdatePackageBody) => {
+export const updatePackage = async (user: Editor, id: string, input: UpdatePackageBody) => {
   if (!isObjectId(id)) {
     throw new AppError("Package not found", 404);
   }
 
-  const current = await Package.findOne({ _id: id, ...ownPackages(managerId) }).select("category").lean();
+  const current = await Package.findOne({ _id: id, ...editablePackages(user) }).select("category").lean();
   if (!current) {
     throw new AppError("Package not found", 404);
   }
@@ -173,7 +178,7 @@ export const updatePackage = async (managerId: string, id: string, input: Update
   const { categoryId, additionalInfo, ...fields } = input;
 
   const updated = await Package.findOneAndUpdate(
-    { _id: id, ...ownPackages(managerId) },
+    { _id: id, ...editablePackages(user) },
     {
       $set: { ...fields, category: new Types.ObjectId(categoryId), ...(additionalInfo !== undefined && { additionalInfo }) },
       ...(additionalInfo === undefined && { $unset: { additionalInfo: 1 } }),

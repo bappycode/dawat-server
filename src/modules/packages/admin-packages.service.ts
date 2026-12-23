@@ -62,6 +62,21 @@ export const listAllPackages = async (query: ListMyPackagesQuery) => {
 
 // Hide a package from the public, or restore it. Restoring never publishes:
 // the package goes back to "unpublished" and its manager decides when to publish it again.
+// What the admin's details page needs on top of the edit form's fields
+export const getPackageOwner = async (packageId: string) => {
+  const item = await Package.findById(packageId)
+    .select("manager category")
+    .populate<{ category: { name: string } | null }>("category", "name")
+    .lean();
+  const profile = item && (await ManagerProfile.findOne({ user: item.manager }).select("businessName").lean());
+
+  return {
+    managerId: item ? String(item.manager) : null,
+    businessName: profile?.businessName ?? null,
+    categoryName: item?.category?.name ?? null,
+  };
+};
+
 export const setPackageHidden = async (id: string, hidden: boolean) => {
   const current = isObjectId(id) ? await Package.findOne({ _id: id, deletedAt: null }).select("status").lean() : null;
 

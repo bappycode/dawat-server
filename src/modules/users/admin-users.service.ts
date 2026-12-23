@@ -81,6 +81,18 @@ export const listUsers = async (query: ListUsersQuery) => {
 const getRow = async (userId: Types.ObjectId) => (await presentUsers(await findUsers({ _id: userId }, 0, 1)))[0];
 
 // One manager with their business profile, for the admin's details page
+// One customer for the admin's details page
+export const getCustomer = async (userId: string) => {
+  const user = isObjectId(userId) ? await User.findOne({ _id: userId, role: "customer" }).select(`${userFields} phone`).lean() : null;
+
+  if (!user) {
+    throw new AppError("Customer not found", 404);
+  }
+
+  const [row] = await presentUsers([user]);
+  return { ...row, phone: user.phone ?? null };
+};
+
 export const getManager = async (userId: string) => {
   const user = isObjectId(userId) ? await User.findOne({ _id: userId, role: "manager" }).select(`${userFields} phone`).lean() : null;
   if (!user) {
