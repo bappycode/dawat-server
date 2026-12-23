@@ -7,8 +7,8 @@ import { Package } from "../packages/package.model.js";
 import { User } from "../users/user.model.js";
 import { activeBookingStatuses, Booking, type BookingFields, type BookingStatus } from "./booking.model.js";
 import { type BookingRecord, presentBooking, presentBookings, type Viewer } from "./booking.presenter.js";
-import type { AdminCancelBody, CreateBookingBody, DecisionBody, ListBookingsQuery, ProgressBody } from "./booking.validation.js";
-import { notifyNewBooking, notifyStatusChange } from "../notifications/notify.js";
+import type { AdminCancelBody, CreateBookingBody, DecisionBody, ListBookingsQuery, ProgressBody, ReportIssueBody, ResolveIssueBody } from "./booking.validation.js";
+import { notifyNewBooking, notifyStatusChange, notifyIssueReported, notifyIssueResolved } from "../notifications/notify.js";
 
 // Every read starts from this filter. It is what makes a booking "mine":
 // a customer owns the bookings they made, a manager owns the bookings of their packages.
@@ -94,6 +94,12 @@ const adminFilters = async (query: ListBookingsQuery) => {
       .limit(200)
       .lean();
     filter.customer = { $in: people.map((person) => person._id) };
+  }
+  if (query.customer) {
+    filter.customer = new Types.ObjectId(query.customer); // one person's bookings, on their details page
+  }
+  if (query.issue !== "all") {
+    filter["issue.status"] = query.issue;
   }
 
   return filter;
@@ -204,3 +210,52 @@ const stepBefore = { preparation: "confirmed", in_progress: "preparation", compl
 
 export const progressBooking = (managerId: string, id: string, body: ProgressBody) =>
   moveBooking({ viewer: { id: managerId, role: "manager" }, id, from: stepBefore[body.status], to: body.status });
+
+// ---------------------------------------------------------------------------
+// Reported issues
+// ---------------------------------------------------------------------------
+
+// The customer tells the admin that something is wrong. One open issue per booking:
+// the filter does the check, so two requests at once cannot both get in.
+export const reportIssue = async (customerId: string, id: string, { message }: ReportIssueBody) => {
+  const viewer: Viewer = { id: customerId, role: "customer" };
+  if (!isObjectId(id)) {
+    throw new AppError("Booking not found", 404);
+  }
+
+  const record = await Booking.findOneAndUpdate(
+    { _id: id, ...myBookings(viewer), "issue.status": { $ne: "open" } },
+    { $set: { issue: { message, reportedAt: new Date(), status: "open" } } },
+    { returnDocument: "after" },
+  ).lean<BookingRecord>();
+
+  if (record) {
+    await notifyIssueReported(record);
+    return presentBooking(record, viewer);
+  }
+
+  if (!(await Booking.exists({ _id: id, ...myBookings(viewer) }))) {
+    throw new AppError("Booking not found", 404);
+  }
+  throw new AppError("This booking already has an open issue", 409);
+};
+
+// The admin answers the issue, and the customer is told
+export const resolveIssue = async (adminId: string, id: string, { reply }: ResolveIssueBody) => {
+  if (!isObjectId(id)) {
+    throw new AppError("Booking not found", 404);
+  }
+
+  const record = await Booking.findOneAndUpdate(
+    { _id: id, "issue.status": "open" },
+    { $set: { "issue.status": "resolved", "issue.reply": reply, "issue.resolvedAt": new Date() } },
+    { returnDocument: "after" },
+  ).lean<BookingRecord>();
+
+  if (!record) {
+    throw new AppError("This booking has no open issue", 409);
+  }
+
+  await notifyIssueResolved(record);
+  return presentBooking(record, { id: adminId, role: "admin" });
+};

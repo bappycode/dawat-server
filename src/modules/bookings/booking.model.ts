@@ -37,6 +37,17 @@ type StatusChange = {
   note?: string;
 };
 
+export const issueStatuses = ["open", "resolved"] as const;
+
+// A problem the customer reported about the booking. The admin answers it.
+type BookingIssue = {
+  message: string;
+  reportedAt: Date;
+  status: (typeof issueStatuses)[number];
+  reply?: string;
+  resolvedAt?: Date;
+};
+
 export type BookingFields = {
   customer: Types.ObjectId;
   manager: Types.ObjectId; // copied from the package, so a manager's list is one simple query
@@ -54,6 +65,7 @@ export type BookingFields = {
   statusHistory: StatusChange[];
   rejectionReason?: string;
   paymentStatus: PaymentStatus;
+  issue?: BookingIssue;
   createdAt?: Date;
   updatedAt?: Date;
 };
@@ -95,6 +107,17 @@ const statusChangeSchema = new Schema<StatusChange>(
   { _id: false },
 );
 
+const issueSchema = new Schema<BookingIssue>(
+  {
+    message: { type: String, required: true, trim: true },
+    reportedAt: { type: Date, required: true },
+    status: { type: String, enum: issueStatuses, required: true },
+    reply: { type: String, trim: true },
+    resolvedAt: Date,
+  },
+  { _id: false },
+);
+
 const bookingSchema = new Schema<BookingFields>(
   {
     customer: { type: Schema.Types.ObjectId, ref: "User", required: true },
@@ -116,6 +139,7 @@ const bookingSchema = new Schema<BookingFields>(
     statusHistory: { type: [statusChangeSchema], default: [] },
     rejectionReason: { type: String, trim: true },
     paymentStatus: { type: String, enum: paymentStatuses, default: "unpaid" },
+    issue: issueSchema,
   },
   { timestamps: true, versionKey: false },
 );

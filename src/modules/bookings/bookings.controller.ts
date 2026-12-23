@@ -1,8 +1,8 @@
 import type { Request, Response } from "express";
 import { getAuthUser } from "../../middlewares/authenticate.js";
 import { sendResponse } from "../../utils/send-response.js";
-import type { AdminCancelBody, CreateBookingBody, DecisionBody, ListBookingsQuery, ProgressBody } from "./booking.validation.js";
-import { adminCancelBooking, cancelBooking, createBooking, decideBooking, getBooking, listBookings, progressBooking } from "./bookings.service.js";
+import type { AdminCancelBody, CreateBookingBody, DecisionBody, ListBookingsQuery, ProgressBody, ReportIssueBody, ResolveIssueBody } from "./booking.validation.js";
+import { adminCancelBooking, cancelBooking, createBooking, decideBooking, getBooking, listBookings, progressBooking, reportIssue, resolveIssue } from "./bookings.service.js";
 import { getViewer } from "./get-viewer.js";
 
 export const postBooking = async (req: Request, res: Response) => {
@@ -33,6 +33,18 @@ export const patchAdminCancel = async (req: Request, res: Response) => {
   const { id } = getAuthUser(req);
   const body: AdminCancelBody = res.locals.body;
   sendResponse(res, { message: "Booking cancelled", data: await adminCancelBooking(id, String(req.params.id), body) });
+};
+
+export const postIssue = async (req: Request, res: Response) => {
+  const { id } = getAuthUser(req);
+  const body: ReportIssueBody = res.locals.body;
+  sendResponse(res, { message: "Issue reported", data: await reportIssue(id, String(req.params.id), body) });
+};
+
+export const patchResolveIssue = async (req: Request, res: Response) => {
+  const { id } = getAuthUser(req);
+  const body: ResolveIssueBody = res.locals.body;
+  sendResponse(res, { message: "Issue resolved", data: await resolveIssue(id, String(req.params.id), body) });
 };
 
 export const patchDecision = async (req: Request, res: Response) => {

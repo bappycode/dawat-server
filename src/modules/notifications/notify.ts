@@ -1,5 +1,6 @@
 import type { Types } from "mongoose";
 import type { BookingStatus } from "../bookings/booking.model.js";
+import { User } from "../users/user.model.js";
 import { Notification, type NotificationFields } from "./notification.model.js";
 
 type NewNotification = Pick<NotificationFields, "user" | "type" | "title" | "message" | "link">;
@@ -88,6 +89,30 @@ export const notifyStatusChange = async (booking: BookingInfo, status: BookingSt
     });
   }
 };
+
+// A reported issue goes to every admin
+export const notifyIssueReported = async (booking: BookingInfo) => {
+  const admins = await User.find({ role: "admin" }).select("_id").lean();
+
+  await notify(
+    ...admins.map((admin) => ({
+      user: admin._id,
+      type: "booking_issue" as const,
+      title: "Booking issue reported",
+      message: `A customer reported a problem with ${booking.packageSnapshot.name}.`,
+      link: `/dashboard/admin/bookings/${booking._id}`,
+    })),
+  );
+};
+
+export const notifyIssueResolved = (booking: BookingInfo) =>
+  notify({
+    user: booking.customer,
+    type: "booking_issue",
+    title: "Your issue was answered",
+    message: `An admin replied about ${booking.packageSnapshot.name}.`,
+    link: linkFor("customer", booking),
+  });
 
 // A successful payment is told to both sides
 export const notifyPayment = (booking: BookingInfo, amount: number) => {

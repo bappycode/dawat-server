@@ -8,6 +8,8 @@ import {
   decisionBodySchema,
   listBookingsQuerySchema,
   progressBodySchema,
+  reportIssueBodySchema,
+  resolveIssueBodySchema,
 } from "./booking.validation.js";
 import {
   getBookingById,
@@ -16,7 +18,9 @@ import {
   patchCancel,
   patchDecision,
   patchProgress,
+  patchResolveIssue,
   postBooking,
+  postIssue,
 } from "./bookings.controller.js";
 
 export const bookingsRoutes = Router();
@@ -33,5 +37,8 @@ bookingsRoutes.get("/:id", authorize("customer", "manager", "admin"), getBooking
 bookingsRoutes.patch("/:id/cancel", authorize("customer"), patchCancel);
 // The admin can stop an inappropriate or fraudulent booking
 bookingsRoutes.patch("/:id/admin-cancel", authorize("admin"), validate("body", adminCancelBodySchema), patchAdminCancel);
+// A customer reports a problem with a booking, the admin answers it
+bookingsRoutes.post("/:id/issue", authorize("customer"), validate("body", reportIssueBodySchema), postIssue);
+bookingsRoutes.patch("/:id/issue/resolve", authorize("admin"), validate("body", resolveIssueBodySchema), patchResolveIssue);
 bookingsRoutes.patch("/:id/decision", authorize("manager"), validate("body", decisionBodySchema), patchDecision);
 bookingsRoutes.patch("/:id/progress", authorize("manager"), validate("body", progressBodySchema), patchProgress);

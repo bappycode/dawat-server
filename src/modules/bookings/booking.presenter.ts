@@ -53,6 +53,8 @@ const toListItem = (record: BookingRecord, viewer: Viewer, people: People) => ({
   paymentStatus: record.paymentStatus,
   awaitingPayment: isAwaitingPayment(record),
   createdAt: record.createdAt,
+  // a reported issue is between the customer and the admin
+  ...(viewer.role !== "manager" && { issueStatus: record.issue?.status ?? null }),
   // The other side of the booking
   ...(viewer.role !== "customer" && { customerName: people.customerNames.get(String(record.customer)) ?? "Customer" }),
   ...(viewer.role !== "manager" && { businessName: people.businesses.get(String(record.manager))?.name ?? "Caterer" }),
@@ -80,6 +82,16 @@ const toDetails = (record: BookingRecord, viewer: Viewer, people: People) => ({
   },
   statusHistory: record.statusHistory.map((change) => ({ status: change.status, at: change.at, note: change.note })),
   rejectionReason: record.rejectionReason,
+  ...(viewer.role !== "manager" &&
+    record.issue && {
+      issue: {
+        message: record.issue.message,
+        reportedAt: record.issue.reportedAt,
+        status: record.issue.status,
+        reply: record.issue.reply,
+        resolvedAt: record.issue.resolvedAt,
+      },
+    }),
   // Managers see who booked (the phone is the one typed on the booking). Customers see the business.
   // An admin sees both sides.
   ...(viewer.role !== "customer" && {

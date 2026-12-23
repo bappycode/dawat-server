@@ -1,6 +1,6 @@
 import { model, Schema, type Types } from "mongoose";
 
-export const notificationTypes = ["booking_request", "booking_status", "payment"] as const;
+export const notificationTypes = ["booking_request", "booking_status", "booking_issue", "payment"] as const;
 
 export type NotificationFields = {
   user: Types.ObjectId; // who it is for

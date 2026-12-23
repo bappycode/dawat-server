@@ -3,7 +3,7 @@ import { emptyToUndefined } from "../../utils/empty-to-undefined.js";
 import { optionalWholeNumber } from "../../utils/optional-whole-number.js";
 import { requiredPhoneSchema } from "../../utils/phone.js";
 import { isObjectId } from "../../utils/object-id.js";
-import { bookingStatuses, eventTypes, paymentStatuses } from "./booking.model.js";
+import { bookingStatuses, eventTypes, paymentStatuses, issueStatuses } from "./booking.model.js";
 
 const DAY = 24 * 60 * 60 * 1000;
 const BANGLADESH_OFFSET = 6 * 60 * 60 * 1000; // Bangladesh time is UTC+6
@@ -80,7 +80,7 @@ const dayFilter = (name: string) =>
   );
 
 // GET /bookings?status=pending&page=2
-// search, manager, paymentStatus, eventFrom and eventTo are only used for an admin (see listBookings)
+// search, manager, customer, issue, paymentStatus, eventFrom and eventTo are only used for an admin (see listBookings)
 export const listBookingsQuerySchema = z.object({
   status: z
     .enum(["all", "upcoming", ...bookingStatuses], { error: `status must be all, upcoming or one of: ${bookingStatuses.join(", ")}` })
@@ -90,6 +90,8 @@ export const listBookingsQuerySchema = z.object({
   paymentStatus: z
     .enum(["all", ...paymentStatuses], { error: `paymentStatus must be all or one of: ${paymentStatuses.join(", ")}` })
     .default("all"),
+  customer: z.preprocess(emptyToUndefined, z.string().refine(isObjectId, "customer must be a valid id").optional()),
+  issue: z.enum(["all", ...issueStatuses], { error: "issue must be all, open or resolved" }).default("all"),
   eventFrom: dayFilter("eventFrom"),
   eventTo: dayFilter("eventTo"),
   page: optionalWholeNumber("page", 1).transform((page) => page ?? 1),
@@ -138,3 +140,10 @@ export const adminCancelBodySchema = z.object({
 export type DecisionBody = z.infer<typeof decisionBodySchema>;
 export type AdminCancelBody = z.infer<typeof adminCancelBodySchema>;
 export type ProgressBody = z.infer<typeof progressBodySchema>;
+
+// POST /bookings/:id/issue (the customer) and PATCH /bookings/:id/issue/resolve (the admin)
+export const reportIssueBodySchema = z.object({ message: requiredText("Message", 3, 500) });
+export const resolveIssueBodySchema = z.object({ reply: requiredText("Reply", 3, 500) });
+
+export type ReportIssueBody = z.infer<typeof reportIssueBodySchema>;
+export type ResolveIssueBody = z.infer<typeof resolveIssueBodySchema>;
